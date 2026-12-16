@@ -1,0 +1,113 @@
+.register {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-regular);
+  cursor: pointer;
+}
+
+.table {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.name {
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  font-size: var(--text-body);
+}
+
+.balance {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.filedIn {
+  width: 18rem;
+}
+
+.filedIn select {
+  width: 100%;
+}
+
+.actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.actions button {
+  min-height: 2.25rem;
+  padding-block: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.empty {
+  color: var(--ink-muted);
+}
+
+/* Phone: each row becomes a stacked entry. Name and balance on one line,
+   then the select and Remove. */
+@media (max-width: 40rem) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    /* Fixed second column, so every row's select is the same width */
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table tbody tr > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .filedIn {
+    grid-column: 1;
+    width: auto;
+  }
+
+  .actions {
+    width: auto;
+    align-self: center;
+  }
+
+  .actions button {
+    width: 100%;
+    min-height: var(--touch);
+  }
+}

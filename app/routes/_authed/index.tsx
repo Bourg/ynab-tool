@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 
+import styles from '~/components/PlanList.module.css';
 import { ynabIntegrationMiddleware } from '~/middleware';
 import { findOrRefreshPlans, requestPlansRefresh } from '~/server/ynab/data';
 import { toClientError } from '~/server/ynab/errors';
@@ -52,24 +53,39 @@ function Index() {
   };
 
   return (
-    <main>
+    <main className={styles.page}>
+      <div className={styles.header}>
+        <h1>Your plans</h1>
+        <button
+          type="button"
+          className="secondary"
+          disabled={pending}
+          onClick={onRefresh}
+        >
+          {pending ? 'Refreshing…' : 'Refresh plans'}
+        </button>
+      </div>
+      {error != null && <p role="alert">{error}</p>}
       {plans.length === 0 ? (
-        <p>No plans found in YNAB.</p>
+        <p>
+          No plans yet. Create a plan in YNAB, then choose Refresh plans to
+          bring it in.
+        </p>
       ) : (
-        <ul>
+        <ul className={styles.plans}>
           {plans.map((plan) => (
             <li key={plan.id}>
-              <Link to="/plan/$planId" params={{ planId: plan.id }}>
+              <Link
+                to="/plan/$planId"
+                params={{ planId: plan.id }}
+                className={styles.plan}
+              >
                 {plan.name}
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" disabled={pending} onClick={onRefresh}>
-        {pending ? 'Refreshing…' : 'Refresh plans'}
-      </button>
-      {error != null && <p role="alert">{error}</p>}
     </main>
   );
 }

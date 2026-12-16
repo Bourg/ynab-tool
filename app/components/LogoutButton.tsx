@@ -10,6 +10,7 @@ export default function LogoutButton() {
   return (
     <button
       type="button"
+      className="secondary"
       disabled={pending}
       onClick={async () => {
         setPending(true);
@@ -22,7 +23,7 @@ export default function LogoutButton() {
         await router.invalidate();
       }}
     >
-      Log Out
+      Log out
     </button>
   );
 }

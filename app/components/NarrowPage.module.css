@@ -1,0 +1,17 @@
+/* One narrow column for single-purpose pages: auth, errors, not found */
+.page {
+  display: grid;
+  gap: var(--space-6);
+  width: min(100% - 2 * var(--space-4), var(--narrow-width));
+  margin-inline: auto;
+  padding-block: var(--space-7);
+}
+
+.content {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.content h1 {
+  font-size: var(--text-title);
+}

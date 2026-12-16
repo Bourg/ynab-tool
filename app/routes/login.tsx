@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 
 import AuthForm from '~/components/AuthForm';
+import NarrowPage from '~/components/NarrowPage';
 import { credentialsValidator, loginSchema } from '~/credentials';
 import { authenticate, withSafeErrors } from '~/server/auth';
 import { setLoggedIn } from '~/server/session';
@@ -23,7 +24,8 @@ function Login() {
   const router = useRouter();
 
   return (
-    <main>
+    <NarrowPage>
+      <h1>Log in</h1>
       <AuthForm
         variant="login"
         onSubmit={async (username, password) => {
@@ -31,7 +33,9 @@ function Login() {
           await router.navigate({ to: '/' });
         }}
       />
-      <Link to={'/signup'}>Sign Up</Link>
-    </main>
+      <p>
+        New here? <Link to="/signup">Create an account</Link>
+      </p>
+    </NarrowPage>
   );
 }

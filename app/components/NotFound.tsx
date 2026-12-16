@@ -1,11 +1,17 @@
 import { Link } from '@tanstack/react-router';
 
+import Notice from './Notice';
+
 export default function NotFound() {
   return (
-    <main>
-      <h1>Page not found</h1>
-      <p>The page you were looking for doesn&apos;t exist.</p>
-      <Link to="/">Go home</Link>
-    </main>
+    <Notice
+      title="Page not found"
+      actions={<Link to="/">Go to your plans</Link>}
+    >
+      <p>
+        There&apos;s nothing at this address. Check the link, or start from your
+        plans.
+      </p>
+    </Notice>
   );
 }

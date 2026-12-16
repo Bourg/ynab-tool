@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
+import NarrowPage from '~/components/NarrowPage';
 import { getAuthenticatedUser } from '~/server/session';
 import { YnabTokenError, exchangeAuthorizationCode } from '~/server/ynab/auth';
 import { saveIntegration } from '~/server/ynab/integration';
@@ -88,13 +89,13 @@ function ConnectFailed() {
   const { failed } = Route.useSearch();
 
   return (
-    <main>
+    <NarrowPage>
       <h1>Couldn&apos;t connect to YNAB</h1>
       <p>{failureMessages[failed ?? 'invalid_state']}</p>
       <p>
         {/* Plain anchor: /ynab/connect is a server route */}
         <a href="/ynab/connect">Try again</a>
       </p>
-    </main>
+    </NarrowPage>
   );
 }

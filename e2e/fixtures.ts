@@ -41,7 +41,7 @@ export function newCredentials(): Credentials {
 export async function fillAuthForm(
   page: Page,
   credentials: Credentials,
-  button: 'Sign Up' | 'Login',
+  button: 'Sign up' | 'Log in',
 ) {
   await page.getByLabel('Username').fill(credentials.username);
   await page.getByLabel('Password').fill(credentials.password);
@@ -50,7 +50,7 @@ export async function fillAuthForm(
 
 export async function signUp(page: Page, credentials: Credentials) {
   await page.goto('/signup');
-  await fillAuthForm(page, credentials, 'Sign Up');
+  await fillAuthForm(page, credentials, 'Sign up');
   // Signup sends the browser on through /ynab/connect to YNAB's authorize
   // page and, if the fake grants access, back to the plan list. The client
   // router shows /ynab/connect in the address bar before that full-page
@@ -62,7 +62,7 @@ export async function signUp(page: Page, credentials: Credentials) {
 
 export async function logIn(page: Page, credentials: Credentials) {
   await page.goto('/login');
-  await fillAuthForm(page, credentials, 'Login');
+  await fillAuthForm(page, credentials, 'Log in');
   await page.waitForURL((url) => url.pathname !== '/login');
 }
 

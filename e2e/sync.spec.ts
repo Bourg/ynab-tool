@@ -6,7 +6,7 @@ import { expect, test } from './fixtures';
 import { putStandardPlan } from './support/plans';
 
 const heldIn = (page: Page, category: string) =>
-  page.getByLabel(`Account for ${category}`);
+  page.getByLabel(`Filed in for ${category}`);
 
 test('the first visit loads the whole plan', async ({ ynab, openPlan }) => {
   const { plan } = await putStandardPlan(ynab);
@@ -20,7 +20,7 @@ test('the first visit loads the whole plan', async ({ ynab, openPlan }) => {
   ]);
 });
 
-test('"Reload Plan" applies only what changed in YNAB', async ({
+test('"Reload plan" applies only what changed in YNAB', async ({
   page,
   ynab,
   openPlan,
@@ -29,7 +29,7 @@ test('"Reload Plan" applies only what changed in YNAB', async ({
   await openPlan(plan);
   await heldIn(page, 'Fun Money').selectOption({ label: 'Savings' });
   await heldIn(page, 'Rent').selectOption({ label: 'Checking' });
-  await expect(page.getByText('2 of 3 categories assigned.')).toBeVisible();
+  await expect(page.getByText('2 of 3 filed')).toBeVisible();
 
   await ynab.upsertCategory(plan.id, {
     id: categoryId.Groceries,
@@ -39,7 +39,7 @@ test('"Reload Plan" applies only what changed in YNAB', async ({
   await ynab.deleteCategory(plan.id, categoryId.Rent);
   await ynab.upsertAccount(plan.id, { id: accountId.Savings, closed: true });
 
-  await page.getByRole('button', { name: 'Reload Plan' }).click();
+  await page.getByRole('button', { name: 'Reload plan' }).click();
 
   await expect(heldIn(page, 'Food')).toBeVisible();
   await expect(heldIn(page, 'Groceries')).toHaveCount(0);
@@ -47,14 +47,14 @@ test('"Reload Plan" applies only what changed in YNAB', async ({
   await expect(heldIn(page, 'Rent')).toHaveCount(0);
   // Fun Money was held in Savings, which is now closed
   await expect(heldIn(page, 'Fun Money').locator('option:checked')).toHaveText(
-    'Unassigned',
+    'Unfiled',
   );
   await expect(heldIn(page, 'Food').locator('option')).toHaveText([
-    'Unassigned',
+    'Unfiled',
     'Checking',
     'Any account',
   ]);
-  await expect(page.getByText('0 of 3 categories assigned.')).toBeVisible();
+  await expect(page.getByText('0 of 3 filed')).toBeVisible();
 
   const last = (await ynab.requests()).at(-1);
   expect(last?.path).toBe(`/v1/plans/${plan.id}`);
@@ -70,7 +70,7 @@ test('assignments survive a full resync', async ({
   const { plan } = await putStandardPlan(ynab);
   await openPlan(plan);
   await heldIn(page, 'Rent').selectOption({ label: 'Checking' });
-  await expect(page.getByText('1 of 3 categories assigned.')).toBeVisible();
+  await expect(page.getByText('1 of 3 filed')).toBeVisible();
 
   // What the internal-categories migration does to every plan
   await db.query('UPDATE "Plan" SET "serverKnowledge" = NULL WHERE id = $1', [

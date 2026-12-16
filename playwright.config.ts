@@ -13,6 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // Screenshot runs are for reviewing visual work: `npm run test:screenshots`
+  grepInvert: process.env.SCREENSHOTS ? undefined : /@screenshot/,
   reporter: [['list'], ['html', { open: 'never' }]],
   globalSetup: './e2e/global-setup.ts',
   use: {

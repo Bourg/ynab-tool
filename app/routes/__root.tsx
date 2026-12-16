@@ -1,6 +1,8 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
+import appCss from '~/styles/global.css?url';
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -14,14 +16,16 @@ export const Route = createRootRoute({
       {
         title: 'YNAB Tool',
       },
+      { name: 'theme-color', content: '#e2e6e4' },
     ],
+    links: [{ rel: 'stylesheet', href: appCss }],
   }),
   shellComponent: RootDocument,
 });
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>

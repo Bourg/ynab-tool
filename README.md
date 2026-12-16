@@ -173,22 +173,23 @@ Once everything works, you can delete the old volume with `docker volume rm ynab
 
 ## Scripts
 
-| Command                | Description                                                   |
-| ---------------------- | ------------------------------------------------------------- |
-| `npm run setup`        | Write `.env` interactively                                    |
-| `npm run dev`          | Start the development server                                  |
-| `npm run build`        | Build for production (into `.output/`)                        |
-| `npm run start`        | Run the production build (`node .output/server/index.mjs`)    |
-| `npm run db:generate`  | Regenerate the Prisma client after schema changes             |
-| `npm run check`        | Type-check, lint and check formatting (run before committing) |
-| `npm run typecheck`    | Type-check with `tsc`                                         |
-| `npm run lint`         | Lint with ESLint                                              |
-| `npm run lint:fix`     | Fix the lint problems ESLint can fix                          |
-| `npm run format`       | Format everything with Prettier and the Prisma schema         |
-| `npm run format:check` | Check formatting without changing files                       |
-| `npm run test:e2e`     | Build, then run the Playwright end-to-end suite               |
-| `npm run test:e2e:ui`  | Build, then open the suite in Playwright's UI mode            |
-| `npm run test:db:down` | Stop the test database container                              |
+| Command                    | Description                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run setup`            | Write `.env` interactively                                                                           |
+| `npm run dev`              | Start the development server                                                                         |
+| `npm run build`            | Build for production (into `.output/`)                                                               |
+| `npm run start`            | Run the production build (`node .output/server/index.mjs`)                                           |
+| `npm run db:generate`      | Regenerate the Prisma client after schema changes                                                    |
+| `npm run check`            | Type-check, lint and check formatting (run before committing)                                        |
+| `npm run typecheck`        | Type-check with `tsc`                                                                                |
+| `npm run lint`             | Lint with ESLint                                                                                     |
+| `npm run lint:fix`         | Fix the lint problems ESLint can fix                                                                 |
+| `npm run format`           | Format everything with Prettier and the Prisma schema                                                |
+| `npm run format:check`     | Check formatting without changing files                                                              |
+| `npm run test:e2e`         | Build, then run the Playwright end-to-end suite                                                      |
+| `npm run test:e2e:ui`      | Build, then open the suite in Playwright's UI mode                                                   |
+| `npm run test:screenshots` | Build, then save a screenshot of every page at desktop and phone size to `test-results/screenshots/` |
+| `npm run test:db:down`     | Stop the test database container                                                                     |
 
 ## Testing
 

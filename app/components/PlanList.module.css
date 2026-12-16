@@ -1,0 +1,36 @@
+.page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+.plans {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.plans li {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Plan names in expanded type: the list is just names, so let them carry it */
+.plan {
+  display: block;
+  padding-block: var(--space-4);
+  font-size: var(--text-heading);
+  font-stretch: var(--width-expanded);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.plan:hover {
+  text-decoration: underline;
+}

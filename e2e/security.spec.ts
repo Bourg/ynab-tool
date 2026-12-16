@@ -22,7 +22,7 @@ test.beforeEach(async ({ ynab, openPlan }) => {
 /** Assigns Rent from the table and returns that server function call. */
 async function captureAssignCall(page: import('@playwright/test').Page) {
   return await captureServerFnCall(page, () =>
-    page.getByLabel('Account for Rent').selectOption({ label: 'Checking' }),
+    page.getByLabel('Filed in for Rent').selectOption({ label: 'Checking' }),
   );
 }
 
@@ -42,7 +42,7 @@ test('hides internal error details from the browser', async ({ page }) => {
   const call = await captureAssignCall(page);
 
   const response = await replayServerFnCall(page, call, {
-    body: await encodeServerFnData({ categoryId: 42, assignment: 'nope' }),
+    body: await encodeServerFnData({ categoryId: 42, filing: 'nope' }),
   });
   const text = await response.text();
   expect(text).toContain(GENERIC_ERROR);
@@ -69,17 +69,17 @@ test("can't assign another user's category or account", async ({
 
   const call = await captureAssignCall(page);
   for (const data of [
-    { categoryId: other.categoryId.Rent, assignment: 'anyAccount' },
+    { categoryId: other.categoryId.Rent, filing: 'anyAccount' },
     {
       categoryId: other.categoryId.Rent,
-      assignment: { accountId: other.accountId.Checking },
+      filing: { accountId: other.accountId.Checking },
     },
   ]) {
     const response = await replayServerFnCall(page, call, {
       body: await encodeServerFnData(data),
     });
     expect(await response.text()).toContain(
-      'Could not assign that category. Reload and try again.',
+      "Couldn't file that category. Reload the plan and try again.",
     );
   }
 

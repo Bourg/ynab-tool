@@ -1,0 +1,8 @@
+/* The page column for logged-in pages */
+.page {
+  display: grid;
+  gap: var(--space-6);
+  width: min(100% - 2 * var(--space-4), var(--page-width));
+  margin-inline: auto;
+  padding-block: var(--space-6) var(--space-8);
+}

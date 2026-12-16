@@ -1,0 +1,93 @@
+/*
+ * Design tokens: the only place raw colors, sizes and timings are written.
+ * Components use these custom properties, never literal values.
+ *
+ * The concept is a mail-sorting desk: categories are manila envelopes filed
+ * into pigeonholes (accounts) in a painted-steel cabinet.
+ */
+
+:root {
+  /* Base palette (contrast checked: every text pair is at least 4.5:1) */
+  --steel: #e2e6e4; /* page and desk: painted steel */
+  --slot: #c7cfcc; /* pigeonhole interiors, rules */
+  --paper: #f8f9f8; /* surfaces you read or type on */
+  --manila: #e6cb8e; /* envelopes, and nothing else */
+  --ink: #1e2b4a; /* text, primary actions, focus */
+  --ledger-green: #255c41; /* surplus */
+  --red-tape: #932f24; /* deficit and errors */
+
+  /* Derived from the palette, not new hues */
+  --ink-muted: color-mix(
+    in srgb,
+    var(--ink) 80%,
+    var(--steel)
+  ); /* 4.5:1+ on slot */
+  --edge: color-mix(
+    in srgb,
+    var(--ink) 60%,
+    var(--steel)
+  ); /* 3:1+ boundaries */
+  --rule: var(--slot);
+  --ink-hover: color-mix(in srgb, var(--ink) 85%, white);
+  --slot-hover: color-mix(in srgb, var(--slot) 80%, var(--ink));
+  --manila-edge: color-mix(in srgb, var(--manila) 70%, var(--ink));
+  --manila-flap: color-mix(in srgb, var(--manila) 88%, var(--ink));
+
+  /* Type: Archivo, using its width axis (62–125%) for character */
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --width-expanded: 125%;
+  --width-condensed: 80%;
+  --weight-regular: 400;
+  --weight-medium: 520;
+  --weight-bold: 680;
+
+  /* Scale: Bringhurst's classic progression, 16px base */
+  --text-small: 0.875rem; /* 14 */
+  --text-body: 1rem; /* 16 */
+  --text-lead: 1.125rem; /* 18 */
+  --text-heading: 1.3125rem; /* 21 */
+  --text-title: 2.25rem; /* 36 */
+  --text-envelope: 3rem; /* 48 */
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+
+  /* Space: 4px steps */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Shape: radius by role */
+  --radius-slot: 2px;
+  --radius-envelope: 3px;
+  --radius-control: 6px;
+
+  /* Depth: slots are recessed; the envelope is the only raised object */
+  --inset-slot:
+    inset 0 3px 0 color-mix(in srgb, var(--ink) 18%, transparent),
+    inset 0 0 0 1px var(--edge);
+  --raise-envelope:
+    0 1px 0 var(--manila-edge),
+    0 10px 18px -10px color-mix(in srgb, var(--ink) 45%, transparent);
+
+  /* Layout */
+  --page-width: 72rem;
+  --measure: 68ch;
+  --narrow-width: 26rem;
+  --touch: 2.75rem; /* 44px minimum touch target */
+
+  /* Motion: filing an envelope is the only movement in the app */
+  --file-duration: 260ms;
+  --file-easing: cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --text-title: 1.75rem;
+    --text-envelope: 2.25rem; /* 36 */
+  }
+}

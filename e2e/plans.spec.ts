@@ -95,7 +95,7 @@ test('shows a short message when YNAB rate-limits a reload', async ({
   await openPlan(plan);
 
   await ynab.setFlags({ rateLimited: true });
-  await page.getByRole('button', { name: 'Reload Plan' }).click();
+  await page.getByRole('button', { name: 'Reload plan' }).click();
   await expect(page.getByRole('alert')).toHaveText(
     'YNAB rate limit reached. Try again in a few minutes.',
   );

@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
 
+import styles from './AuthForm.module.css';
+
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -24,6 +26,7 @@ export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
 
   return (
     <form
+      className={styles.form}
       aria-describedby={error ? errorId : undefined}
       onSubmit={async (e) => {
         e.preventDefault();
@@ -47,35 +50,39 @@ export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
         }
       }}
     >
-      <label htmlFor={usernameId}>Username</label>
-      <input
-        id={usernameId}
-        name="username"
-        type="text"
-        autoComplete="username"
-        autoCapitalize="none"
-        spellCheck={false}
-        required
-        {...(isSignup
-          ? {
-              minLength: USERNAME_MIN_LENGTH,
-              maxLength: USERNAME_MAX_LENGTH,
-              pattern: USERNAME_PATTERN,
-              title: `${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} letters, digits, ".", "_" or "-"`,
-            }
-          : {})}
-      />
+      <div className={styles.field}>
+        <label htmlFor={usernameId}>Username</label>
+        <input
+          id={usernameId}
+          name="username"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          {...(isSignup
+            ? {
+                minLength: USERNAME_MIN_LENGTH,
+                maxLength: USERNAME_MAX_LENGTH,
+                pattern: USERNAME_PATTERN,
+                title: `${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} letters, digits, ".", "_" or "-"`,
+              }
+            : {})}
+        />
+      </div>
 
-      <label htmlFor={passwordId}>Password</label>
-      <input
-        id={passwordId}
-        name="password"
-        type="password"
-        autoComplete={isSignup ? 'new-password' : 'current-password'}
-        required
-        minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
-        maxLength={PASSWORD_MAX_LENGTH}
-      />
+      <div className={styles.field}>
+        <label htmlFor={passwordId}>Password</label>
+        <input
+          id={passwordId}
+          name="password"
+          type="password"
+          autoComplete={isSignup ? 'new-password' : 'current-password'}
+          required
+          minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
+          maxLength={PASSWORD_MAX_LENGTH}
+        />
+      </div>
 
       {error && (
         <p id={errorId} role="alert">
@@ -83,8 +90,8 @@ export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
         </p>
       )}
 
-      <button type="submit" disabled={pending}>
-        {isSignup ? 'Sign Up' : 'Login'}
+      <button type="submit" className={styles.submit} disabled={pending}>
+        {isSignup ? 'Sign up' : 'Log in'}
       </button>
     </form>
   );

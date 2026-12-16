@@ -23,6 +23,7 @@ npm run format:check
 docker compose up -d database        # local Postgres 19 on :5432
 npx prisma migrate dev --name <name> # after editing prisma/schema.prisma
 npm run test:e2e                     # build + Playwright suite (needs Docker)
+npm run test:screenshots             # build + screenshot every page, desktop and phone, to test-results/screenshots/
 npx playwright test <file>[:line]    # rerun part of it without rebuilding
 ```
 
@@ -47,6 +48,16 @@ npx playwright test <file>[:line]    # rerun part of it without rebuilding
 - **Data model** (`prisma/schema.prisma`, Prisma 7): the client is generated to `app/generated/prisma` (gitignored) — import from `~/generated/prisma/client`, not `@prisma/client`. `PrismaClient` uses the `@prisma/adapter-pg` driver adapter (`app/server/db.ts`). IDs for `Plan`/`Account`/`Category` are YNAB's UUIDs. Users share plans via `UserPlanAssociation`; all plan queries must filter by `userAssociations: { some: { userId } }` (or by a `planId` already authorized that way) for authorization. `sequence` columns preserve YNAB ordering. A category's assignment is either `assignedToAccountId` or `anyAccount = true`; unassigned means both unset. Assignments are shared by everyone on the plan. Only checking and savings accounts of the same plan can be assigned, and hidden or `internal` (YNAB's "Internal Master Category", e.g. Ready to Assign) categories are skipped and left out of totals.
 - **Money**: YNAB amounts are integer milliunits (1/1000 of the currency unit), stored as `BigInt` (they overflow `Int`) and kept as `bigint` through loaders (seroval serializes it) and math; format with `useCurrency` (`app/hooks/useCurrency.tsx`), which takes `bigint | number`.
 
+## Styling
+
+The look is a mail-sorting desk: categories are manila envelopes filed into account slots in a painted-steel cabinet. The UI says **file** ("Next to file", "Filed in", "Unfiled"), never "assign", because YNAB uses "assign" for giving money to categories; code and the database still say assignment.
+
+- `app/styles/tokens.css` holds every color, size, space, radius, shadow and timing as a custom property; components use only these. Derived shades are `color-mix()` of the palette, not new hues. Contrast is checked: no green or red text on `--slot`.
+- `app/styles/global.css` (linked in `__root.tsx` via `?url` in `head().links`, so it's in the SSR HTML) imports the tokens and the self-hosted Archivo variable font (`@fontsource-variable/archivo/wdth.css`), and has only element defaults plus a few classes: `button.secondary`, `.figures` (tabular numerals), `.visually-hidden`.
+- Everything else is a CSS Module next to its component (`Component.module.css`). Shared looks use `composes` (see `app/components/plan/Slot.module.css`). Plan-page UI is in `app/components/plan/`; `filing.ts` there holds the client-safe filing schema and helpers the route's server fns also use.
+- Manila (`--manila`) is for envelopes only. The envelope moving into its slot is the app's only animation (Web Animations API in `SortingDesk.tsx`, skipped under `prefers-reduced-motion`); don't add others.
+- Archivo's width axis carries the type: expanded (`--width-expanded`) for the wordmark, page titles, plan names and the envelope; condensed for slot labels. Sentence case, no all-caps labels. Phones get equal care: check both sizes with `npm run test:screenshots` after visual changes.
+
 ## Testing
 
 `e2e/` holds the Playwright suite, run against the production build (so production-only behaviour like error masking is tested). Verify changes by adding or extending a spec there, not with throwaway scripts.
@@ -55,6 +66,7 @@ npx playwright test <file>[:line]    # rerun part of it without rebuilding
 - `e2e/fake-ynab/` is an in-memory YNAB: OAuth (checks PKCE and rotates refresh tokens), `/v1/plans` and `/v1/plans/:id` with delta sync via `server_knowledge`, and a `/__control` API. Tests drive it through `FakeYnabUser` (`client.ts`): seed plans, change or delete accounts and categories, set failure flags (`denyNext`, `rateLimited`), revoke tokens, and read the grant and request logs. The browser picks the fake user with the `fake-ynab-user` cookie. The app reaches it through `YNAB_API_URL` and the `YNAB_*` OAuth URIs.
 - Import `test`/`expect` from `e2e/fixtures.ts`. Fixtures: `ynab` (fake YNAB user), `user` (signed up through the UI), `connected` (plus real OAuth, on the plan list), `openPlan` (opens a plan via the plan list after marking the cached list stale; needed for plans added after connecting), `db` (a `pg` client, only for what the UI can't show or set up). `e2e/support/plans.ts` has `putStandardPlan` (accounts and categories, including hidden, internal and credit card).
 - Every test creates its own users and plans, so tests run fully parallel without cleanup; keep it that way (no shared fixtures or fixed names).
+- `e2e/screenshots.spec.ts` is tagged `@screenshot` and skipped by normal runs (`grepInvert` in `playwright.config.ts`); it saves images and asserts nothing about pixels.
 - Select by role or label (`getByRole`, `getByLabel`); add an `aria-label` to the app rather than test IDs. For server function edge cases, capture the browser's real call with `captureServerFnCall` and replay it changed (`e2e/support/serverFn.ts`); never hard-code server function IDs (they're hashes).
 
 ## Conventions

@@ -43,7 +43,7 @@ test.describe('signup', () => {
     test(`shows the server's message for a ${label}`, async ({ page }) => {
       await page.goto('/signup');
       await skipBrowserValidation(page);
-      await fillAuthForm(page, { username, password }, 'Sign Up');
+      await fillAuthForm(page, { username, password }, 'Sign up');
       await expect(page.getByRole('alert')).toHaveText(message);
       await expect(page).toHaveURL(/\/signup$/);
     });
@@ -56,7 +56,7 @@ test.describe('signup', () => {
     await fillAuthForm(
       page,
       { username: user.username, password: 'another-password' },
-      'Sign Up',
+      'Sign up',
     );
     await expect(page.getByRole('alert')).toHaveText('That username is taken');
     await other.close();
@@ -95,13 +95,13 @@ test.describe('login', () => {
     const page = await other.newPage();
 
     await page.goto('/login');
-    await fillAuthForm(page, { ...user, password: 'wrong-password' }, 'Login');
+    await fillAuthForm(page, { ...user, password: 'wrong-password' }, 'Log in');
     await expect(page.getByRole('alert')).toHaveText(
       'Incorrect username or password',
     );
 
     await page.reload();
-    await fillAuthForm(page, newCredentials(), 'Login');
+    await fillAuthForm(page, newCredentials(), 'Log in');
     await expect(page.getByRole('alert')).toHaveText(
       'Incorrect username or password',
     );
@@ -120,7 +120,7 @@ test.describe('login', () => {
 test.describe('sessions', () => {
   test('logging out protects the app again', async ({ page, connected }) => {
     void connected;
-    await page.getByRole('button', { name: 'Log Out' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     await page.goto('/');

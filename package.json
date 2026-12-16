@@ -12,6 +12,7 @@
     "start": "node .output/server/index.mjs",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:ui": "npm run build && playwright test --ui",
+    "test:screenshots": "npm run build && SCREENSHOTS=1 playwright test --grep @screenshot",
     "test:db:down": "docker compose -f e2e/compose.yaml down",
     "setup": "node scripts/setup.ts",
     "db:generate": "prisma generate",
@@ -24,6 +25,7 @@
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-router": "^1.171.0",
