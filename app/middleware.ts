@@ -3,7 +3,7 @@ import { createMiddleware } from '@tanstack/react-start';
 
 import { prisma } from './server/db';
 import { getLoggedInUserId, getSession } from './server/session';
-import { refreshAccessToken } from './server/ynab/auth';
+import { getUsableIntegration } from './server/ynab/integration';
 
 export const authMiddleware = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
@@ -28,23 +28,15 @@ export const authMiddleware = createMiddleware({ type: 'function' }).server(
 export const ynabIntegrationMiddleware = createMiddleware({ type: 'function' })
   .middleware([authMiddleware])
   .server(async ({ next, context: { user } }) => {
-    let { ynabIntegration } = user;
+    // Decrypted tokens, refreshed if about to expire; null if never connected
+    // or YNAB revoked access
+    const ynabIntegration = await getUsableIntegration(
+      user.id,
+      user.ynabIntegration,
+    );
     if (ynabIntegration == null) {
-      throw redirect({ to: '/ynab/connect' });
-    }
-
-    // TODO this is kind of jank - make a better refresh detector
-    // TODO where should I even do this...?
-    if (ynabIntegration.expiresAt < new Date()) {
-      const refreshedToken = await refreshAccessToken(
-        ynabIntegration.refreshToken,
-      );
-
-      ynabIntegration = await prisma.ynabIntegration.update({
-        where: { userId: user.id },
-        data: refreshedToken,
-      });
-      user.ynabIntegration = ynabIntegration;
+      // /ynab/connect is a server route, so load it as a full document
+      throw redirect({ to: '/ynab/connect', reloadDocument: true });
     }
 
     return await next({ context: { ynabIntegration } });

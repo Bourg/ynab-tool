@@ -1,38 +1,28 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { createServerFn } from '@tanstack/react-start';
-import { useEffect } from 'react';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { authMiddleware } from '~/middleware';
-import config from '~/server/config';
-import { getAuthorizeUri } from '~/util/ynab';
-
-const loader = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
-  .handler(() => {
-    return {
-      authorizeUri: config.ynab.oauth.authorizeUri,
-      clientId: config.ynab.oauth.clientId,
-    };
-  });
+import { getCurrentUser } from '~/server/ynab/currentUser';
+import { beginAuthorization } from '~/server/ynab/oauth';
 
 export const Route = createFileRoute('/ynab/connect')({
-  loader: () => loader(),
-  component: Connect,
+  // Handled entirely on the server. A client-side navigation here (e.g. a
+  // redirect from a server fn) reloads the page so the GET handler runs.
+  beforeLoad: ({ location }) => {
+    throw redirect({ href: location.href, reloadDocument: true });
+  },
+  server: {
+    handlers: {
+      GET: async () => {
+        const user = await getCurrentUser();
+        if (user == null) {
+          return redirectTo('/login');
+        }
+
+        return redirectTo(await beginAuthorization(user.id));
+      },
+    },
+  },
 });
 
-function Connect() {
-  const { authorizeUri, clientId } = Route.useLoaderData();
-
-  useEffect(() => {
-    initiateYnabLogin({ authorizeUri, clientId });
-  }, [authorizeUri, clientId]);
-}
-
-function initiateYnabLogin(
-  config: Omit<Parameters<typeof getAuthorizeUri>[0], 'origin'>,
-) {
-  window.location.href = getAuthorizeUri({
-    ...config,
-    origin: window.location.origin,
-  });
+function redirectTo(location: string) {
+  return new Response(null, { status: 302, headers: { Location: location } });
 }

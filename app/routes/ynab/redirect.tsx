@@ -1,45 +1,100 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router';
-import { createServerFn } from '@tanstack/react-start';
-import { useEffect, useRef } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
-import { authMiddleware } from '~/middleware';
-import { prisma } from '~/server/db';
-import { getAccessToken } from '~/server/ynab/auth';
+import { YnabTokenError, exchangeAuthorizationCode } from '~/server/ynab/auth';
+import { getCurrentUser } from '~/server/ynab/currentUser';
+import { saveIntegration } from '~/server/ynab/integration';
+import { completeAuthorization } from '~/server/ynab/oauth';
 
-const codeValidator = z.object({ code: z.string() });
+const failureReasons = ['denied', 'invalid_state', 'exchange_failed'] as const;
+type FailureReason = (typeof failureReasons)[number];
 
-const loadAccessToken = createServerFn({ method: 'POST' })
-  .middleware([authMiddleware])
-  .validator(z.object({ code: z.string(), origin: z.string() }))
-  .handler(async ({ context: { user }, data }) => {
-    const accessToken = await getAccessToken(data);
-
-    await prisma.ynabIntegration.upsert({
-      where: { userId: user.id },
-      create: { ...accessToken, userId: user.id },
-      update: accessToken,
-    });
-  });
-
-export const Route = createFileRoute('/ynab/redirect')({
-  validateSearch: codeValidator,
-  component: Redirect,
+const searchSchema = z.object({
+  failed: z.enum(failureReasons).optional().catch(undefined),
 });
 
-function Redirect() {
-  const router = useRouter();
-  const { code } = Route.useSearch();
+export const Route = createFileRoute('/ynab/redirect')({
+  validateSearch: searchSchema,
+  server: {
+    handlers: {
+      // YNAB sends the browser here with ?code=...&state=... (or ?error=...).
+      // On failure we redirect back here with ?failed=<reason>, which falls
+      // through to the component below to explain what happened.
+      GET: async ({ request, next }) => {
+        const params = new URL(request.url).searchParams;
+        if (params.has('failed')) {
+          return next();
+        }
 
-  const loadedAccessToken = useRef(false);
-  useEffect(() => {
-    if (loadedAccessToken.current) {
-      return;
-    }
+        const user = await getCurrentUser();
+        if (user == null) {
+          return redirectTo('/login');
+        }
 
-    loadedAccessToken.current = true;
-    loadAccessToken({ data: { code, origin: window.location.origin } }).then(
-      () => router.navigate({ to: '/' }),
-    );
-  }, [code, router]);
+        const authorization = await completeAuthorization({
+          userId: user.id,
+          state: params.get('state'),
+        });
+
+        const error = params.get('error');
+        if (error != null) {
+          return fail(error === 'access_denied' ? 'denied' : 'exchange_failed');
+        }
+
+        const code = params.get('code');
+        if (authorization == null || !code) {
+          return fail('invalid_state');
+        }
+
+        try {
+          const tokens = await exchangeAuthorizationCode({
+            code,
+            codeVerifier: authorization.codeVerifier,
+          });
+          await saveIntegration(user.id, tokens);
+        } catch (exchangeError) {
+          console.error(
+            'YNAB authorization code exchange failed:',
+            exchangeError instanceof YnabTokenError
+              ? exchangeError.message
+              : exchangeError,
+          );
+          return fail('exchange_failed');
+        }
+
+        return redirectTo('/');
+      },
+    },
+  },
+  component: ConnectFailed,
+});
+
+function redirectTo(location: string) {
+  return new Response(null, { status: 302, headers: { Location: location } });
+}
+
+function fail(reason: FailureReason) {
+  return redirectTo(`/ynab/redirect?failed=${reason}`);
+}
+
+const failureMessages: Record<FailureReason, string> = {
+  denied: 'YNAB access was not granted.',
+  invalid_state:
+    'This YNAB connection attempt expired or was not started from this browser.',
+  exchange_failed: 'YNAB could not complete the connection.',
+};
+
+function ConnectFailed() {
+  const { failed } = Route.useSearch();
+
+  return (
+    <main>
+      <h1>Couldn&apos;t connect to YNAB</h1>
+      <p>{failureMessages[failed ?? 'invalid_state']}</p>
+      <p>
+        {/* Plain anchor: /ynab/connect is a server route */}
+        <a href="/ynab/connect">Try again</a>
+      </p>
+    </main>
+  );
 }
