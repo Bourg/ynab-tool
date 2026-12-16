@@ -28,7 +28,7 @@ There is no test suite. `npm install` runs `prisma generate` via postinstall; re
 
 ## Environment
 
-`app/server/config.ts` loads `.env` via dotenv and validates with zod at import time (imported by `app/server/db.ts`, so it runs on the first request) — missing any of these throws: `DATABASE_URL`, `SESSION_SECRET`, `YNAB_AUTHORIZE_URI`, `YNAB_TOKEN_URI`, `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET`. The Prisma CLI gets `DATABASE_URL` from `prisma.config.ts` (which loads `.env` itself; Prisma 7 doesn't). Docker Compose passes `.env.docker` via `env_file` to the `app` and `migrate` services.
+`app/server/config.ts` loads `.env` via dotenv and validates with zod at import time (imported by `app/server/db.ts`, so it runs on the first request) — missing or invalid values throw: `APP_ORIGIN`, `DATABASE_URL`, `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY` (32+ chars each: iron-webcrypto's minimum), `YNAB_AUTHORIZE_URI`, `YNAB_TOKEN_URI`, `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET`. Every `app/server/*` module imports `@tanstack/react-start/server-only`, so importing one from client code fails the build; keep that marker on new server modules. The Prisma CLI gets `DATABASE_URL` from `prisma.config.ts` (which loads `.env` itself; Prisma 7 doesn't). Docker Compose passes `.env.docker` via `env_file` to the `app` and `migrate` services.
 
 ## Architecture
 

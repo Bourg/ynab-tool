@@ -46,7 +46,7 @@ The app signs in to YNAB with OAuth, so it needs its own OAuth client:
    - For local development: `http://localhost:3000/ynab/redirect`
    - For each place you deploy it: `https://<your-host>/ynab/redirect`
 
-   The app always builds this address as `${window.location.origin}/ynab/redirect`, so it has to match the address you use in the browser exactly.
+   The app builds this address on the server as `${APP_ORIGIN}/ynab/redirect`, so `APP_ORIGIN` (step 4) must match the address registered here exactly.
 
 5. Save. YNAB then shows the **Client ID** and **Client Secret** for `YNAB_CLIENT_ID` and `YNAB_CLIENT_SECRET`.
 
@@ -60,7 +60,7 @@ The quickest way is the setup script:
 npm run setup
 ```
 
-It generates a random `SESSION_SECRET` and fills in the defaults for `DATABASE_URL` and the YNAB URIs (press Enter to keep each one). It then asks for your YNAB client ID and secret; the secret isn't shown as you type. If a `.env` already exists, it asks before overwriting and keeps a backup. Any value can be passed as a flag instead, for example in CI (`npm run setup -- --help` lists them):
+It generates a random `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY`, and fills in the defaults for `APP_ORIGIN`, `DATABASE_URL` and the YNAB URIs (press Enter to keep each one). It then asks for your YNAB client ID and secret; the secret isn't shown as you type. If a `.env` already exists, it asks before overwriting and keeps a backup. Any value can be passed as a flag instead, for example in CI (`npm run setup -- --help` lists them):
 
 ```bash
 npm run setup -- --client-id <id> --client-secret <secret> --force
@@ -69,11 +69,17 @@ npm run setup -- --client-id <id> --client-secret <secret> --force
 To write the file by hand instead, create a `.env` file in the project root. Git ignores it. The server loads it with `dotenv` and checks it with zod when it starts (`app/server/config.ts`), and refuses to start if any variable is missing. The Prisma CLI reads `DATABASE_URL` from this same file, through `prisma.config.ts`.
 
 ```dotenv
+# Public origin of the app, exactly as you open it in the browser
+APP_ORIGIN="http://localhost:3000"
+
 # PostgreSQL connection string used by Prisma
 DATABASE_URL="postgresql://postgres:development-only-postgres-password@localhost:5432/postgres"
 
 # Encrypts the session cookie. Must be at least 32 characters.
 SESSION_SECRET="<random string>"
+
+# Encrypts YNAB tokens stored in the database. Must be at least 32 characters.
+TOKEN_ENCRYPTION_KEY="<another random string>"
 
 # YNAB OAuth endpoints
 YNAB_AUTHORIZE_URI="https://app.ynab.com/oauth/authorize"
@@ -84,14 +90,16 @@ YNAB_CLIENT_ID="<client id>"
 YNAB_CLIENT_SECRET="<client secret>"
 ```
 
-| Variable             | Purpose                                                                       | Where to get it                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | Prisma's PostgreSQL connection string                                         | Use the value above with the Compose database, or your own server's connection string                     |
-| `SESSION_SECRET`     | Encrypts and signs the login session cookie                                   | Generate one, for example `openssl rand -base64 48`. Changing it signs everyone out.                      |
-| `YNAB_AUTHORIZE_URI` | YNAB page the browser is sent to so the user can approve access               | Fixed: `https://app.ynab.com/oauth/authorize` ([YNAB API docs](https://api.ynab.com/#oauth-applications)) |
-| `YNAB_TOKEN_URI`     | YNAB endpoint used to swap the authorization code for tokens and refresh them | Fixed: `https://app.ynab.com/oauth/token`                                                                 |
-| `YNAB_CLIENT_ID`     | Identifies your OAuth application                                             | YNAB Developer Settings (step 3)                                                                          |
-| `YNAB_CLIENT_SECRET` | Secret for your OAuth application. Used only on the server.                   | YNAB Developer Settings (step 3)                                                                          |
+| Variable               | Purpose                                                                       | Where to get it                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `APP_ORIGIN`           | Public origin of the app; the server builds the YNAB redirect URI from it     | `http://localhost:3000` locally, otherwise your deployed `https://` origin. Must match YNAB's redirect URI. |
+| `DATABASE_URL`         | Prisma's PostgreSQL connection string                                         | Use the value above with the Compose database, or your own server's connection string                       |
+| `SESSION_SECRET`       | Encrypts and signs the login session cookie                                   | Generate one, for example `openssl rand -base64 48`. Changing it signs everyone out.                        |
+| `TOKEN_ENCRYPTION_KEY` | Encrypts YNAB access and refresh tokens at rest                               | Generate one the same way, separate from `SESSION_SECRET`. Changing it disconnects everyone from YNAB.      |
+| `YNAB_AUTHORIZE_URI`   | YNAB page the browser is sent to so the user can approve access               | Fixed: `https://app.ynab.com/oauth/authorize` ([YNAB API docs](https://api.ynab.com/#oauth-applications))   |
+| `YNAB_TOKEN_URI`       | YNAB endpoint used to swap the authorization code for tokens and refresh them | Fixed: `https://app.ynab.com/oauth/token`                                                                   |
+| `YNAB_CLIENT_ID`       | Identifies your OAuth application                                             | YNAB Developer Settings (step 3)                                                                            |
+| `YNAB_CLIENT_SECRET`   | Secret for your OAuth application. Used only on the server.                   | YNAB Developer Settings (step 3)                                                                            |
 
 ## 5. Apply database migrations
 
