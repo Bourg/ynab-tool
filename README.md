@@ -162,6 +162,12 @@ docker compose exec -T database psql -U postgres -d postgres < pg17-backup.sql
 npx prisma migrate deploy
 ```
 
+What the new migrations do to existing data:
+
+- **Logins keep working.** Old password hashes are converted in place and upgraded to Argon2id the first time each user logs in. Existing session cookies stay valid.
+- **YNAB stays connected.** Stored tokens are encrypted the next time they're refreshed.
+- **Each plan re-syncs in full** from YNAB the first time it's opened, to fill in the new `internal` flag on categories. Assignments are kept.
+
 Once everything works, you can delete the old volume with `docker volume rm ynab-tool_pgdata`. If a Postgres 17 container from this project is still running, stop it first with `docker compose down`.
 
 ## Scripts
