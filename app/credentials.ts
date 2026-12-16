@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { PublicError } from '~/util/errors';
+
 // Shared by the auth server functions (validation) and AuthForm (HTML
 // constraints), so this module must stay safe to bundle for the browser.
 
@@ -57,8 +59,8 @@ export const loginSchema = z.object({
 export type Credentials = z.infer<typeof signupSchema>;
 
 /**
- * Server function validator that reports the first problem as a plain,
- * user-facing message instead of a serialized ZodError.
+ * Server function validator that reports the first problem as a
+ * user-facing PublicError instead of a ZodError (which production masks).
  */
 export function credentialsValidator(
   schema: typeof signupSchema | typeof loginSchema,
@@ -66,7 +68,7 @@ export function credentialsValidator(
   return (input: unknown): Credentials => {
     const result = schema.safeParse(input);
     if (!result.success) {
-      throw new Error(result.error.issues[0]?.message ?? 'Invalid input');
+      throw new PublicError(result.error.issues[0]?.message ?? 'Invalid input');
     }
     return result.data;
   };

@@ -6,11 +6,7 @@ import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
 import type { Credentials } from '~/credentials';
 import { Prisma } from '~/generated/prisma/client';
 import type { User } from '~/generated/prisma/client';
-
-/** An expected failure whose message is safe to show in the browser. */
-export class AuthError extends Error {
-  override name = 'AuthError';
-}
+import { PublicError } from '~/util/errors';
 
 const LOGIN_FAILED = 'Incorrect username or password';
 
@@ -28,7 +24,7 @@ export async function authenticate({
   });
   if (user == null) {
     await verifyDummyPassword(password);
-    throw new AuthError(LOGIN_FAILED);
+    throw new PublicError(LOGIN_FAILED);
   }
 
   const { matches, needsRehash } = await verifyPassword(
@@ -36,7 +32,7 @@ export async function authenticate({
     user.passwordHash,
   );
   if (!matches) {
-    throw new AuthError(LOGIN_FAILED);
+    throw new PublicError(LOGIN_FAILED);
   }
 
   if (needsRehash) {
@@ -64,27 +60,27 @@ export async function createUser({
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
     ) {
-      throw new AuthError('That username is taken');
+      throw new PublicError('That username is taken');
     }
     throw error;
   }
 }
 
 /**
- * Runs a server function body, letting AuthErrors through and replacing any
- * other error with a generic message so internals never reach the browser.
+ * Runs a server function body, letting PublicErrors through and replacing any
+ * other error with a generic message so internals never reach the browser,
+ * even in development where the global error masking (app/start.ts) is off.
  */
 export async function withSafeErrors<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (error) {
-    // No `cause` on purpose: it would be serialized to the browser
-    /* eslint-disable preserve-caught-error */
-    if (error instanceof AuthError) {
-      throw new Error(error.message);
+    if (error instanceof PublicError) {
+      throw error;
     }
     console.error(error);
+    // No `cause` on purpose: it would be serialized to the browser
+    // eslint-disable-next-line preserve-caught-error
     throw new Error('Something went wrong. Please try again.');
-    /* eslint-enable preserve-caught-error */
   }
 }
