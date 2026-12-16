@@ -13,7 +13,8 @@ import {
   updatePlan,
 } from '~/server/ynab/data';
 import { toClientError } from '~/server/ynab/errors';
-import { errorMessage } from '~/util/errors';
+import { errorMessage } from '~/util/errorMessage';
+import { PublicError } from '~/util/errors';
 
 const ASSIGNABLE_ACCOUNT_TYPES = ['checking', 'savings'];
 
@@ -95,7 +96,7 @@ const assignCategoryToAccount = createServerFn({ method: 'POST' })
       throw toClientError(error, ASSIGN_FAILED);
     }
     if (count === 0) {
-      throw new Error(ASSIGN_FAILED);
+      throw new PublicError(ASSIGN_FAILED);
     }
   });
 
@@ -105,7 +106,7 @@ const reloadPlan = createServerFn({ method: 'POST' })
   .handler(async ({ context: { user, ynabIntegration }, data: { planId } }) => {
     // Checked before anything can call YNAB
     if (!(await isPlanAssociated(user.id, planId))) {
-      throw new Error('Plan not found.');
+      throw new PublicError('Plan not found.');
     }
     try {
       await updatePlan(user.id, planId, ynabIntegration);

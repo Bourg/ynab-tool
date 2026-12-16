@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ynabIntegrationMiddleware } from '~/middleware';
 import { findOrRefreshPlans, requestPlansRefresh } from '~/server/ynab/data';
 import { toClientError } from '~/server/ynab/errors';
-import { errorMessage } from '~/util/errors';
+import { errorMessage } from '~/util/errorMessage';
 
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {},
