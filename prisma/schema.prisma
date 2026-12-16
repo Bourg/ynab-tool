@@ -20,13 +20,15 @@ model User {
 }
 
 model YnabIntegration {
-  id           Int      @id @default(autoincrement())
-  user         User     @relation(fields: [userId], references: [id])
-  userId       Int      @unique
-  accessToken  String
-  refreshToken String
-  createdAt    DateTime @db.Timestamptz()
-  expiresAt    DateTime @db.Timestamptz()
+  id            Int       @id @default(autoincrement())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        Int       @unique
+  accessToken   String
+  refreshToken  String
+  createdAt     DateTime  @db.Timestamptz()
+  expiresAt     DateTime  @db.Timestamptz()
+  // When the plan list was last refreshed from YNAB; null means never
+  plansSyncedAt DateTime? @db.Timestamptz()
 }
 
 model Plan {
@@ -54,7 +56,8 @@ model Account {
   id                 String     @id
   sequence           BigInt     @default(autoincrement())
   name               String
-  balance            Int
+  // Milliunits; BigInt because Int overflows above ~2.1M currency units
+  balance            BigInt
   type               String
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt @db.Timestamptz()
@@ -69,8 +72,12 @@ model Category {
   id                  String   @id
   sequence            BigInt   @default(autoincrement())
   name                String
-  balance             Int
+  // Milliunits; BigInt because Int overflows above ~2.1M currency units
+  balance             BigInt
   hidden              Boolean
+  // YNAB-internal category (e.g. "Inflow: Ready to Assign" in the
+  // "Internal Master Category" group); never assigned or totaled
+  internal            Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt @db.Timestamptz()
   planId              String
