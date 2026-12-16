@@ -33,8 +33,9 @@ export async function saveIntegration(
 /**
  * Returns the user's integration with decrypted tokens, refreshing the access
  * token first if it expires within a minute. Returns null if the user has no
- * integration, or YNAB rejected the refresh (access revoked) and the
- * integration was deleted: the user must connect again.
+ * integration, or it was deleted because YNAB rejected the refresh (access
+ * revoked) or its tokens can't be decrypted (TOKEN_ENCRYPTION_KEY changed):
+ * the user must connect again.
  *
  * YNAB rotates refresh tokens, so concurrent requests may race to refresh.
  * The write only succeeds if the stored refresh token is still the one we
@@ -48,11 +49,24 @@ export async function getUsableIntegration(
     return null;
   }
 
-  if (stored.expiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
-    return await decryptIntegration(stored);
+  let decrypted: YnabIntegration;
+  try {
+    decrypted = await decryptIntegration(stored);
+  } catch (error) {
+    // Sealed with a different TOKEN_ENCRYPTION_KEY (it was changed), or
+    // corrupted: the tokens are unrecoverable, so the user must reconnect.
+    console.error('Could not decrypt YNAB tokens; disconnecting.', error);
+    await prisma.ynabIntegration.deleteMany({
+      where: { userId, refreshToken: stored.refreshToken },
+    });
+    return null;
   }
 
-  const { refreshToken } = await decryptIntegration(stored);
+  if (stored.expiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
+    return decrypted;
+  }
+
+  const { refreshToken } = decrypted;
   let tokens: YnabTokens;
   try {
     tokens = await refreshAccessToken(refreshToken);
