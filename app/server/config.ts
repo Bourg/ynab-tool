@@ -17,6 +17,8 @@ const configSchema = z.object({
     url: z.string().min(1),
   }),
   ynab: z.object({
+    // Base URL of YNAB's API. Only changed to point at a fake YNAB in tests.
+    apiUrl: z.url().default('https://api.ynab.com/v1'),
     oauth: z.object({
       authorizeUri: z.url(),
       tokenUri: z.url(),
@@ -35,6 +37,7 @@ const parsed = configSchema.safeParse({
   app: { origin: process.env.APP_ORIGIN },
   database: { url: process.env.DATABASE_URL },
   ynab: {
+    apiUrl: process.env.YNAB_API_URL || undefined,
     oauth: {
       authorizeUri: process.env.YNAB_AUTHORIZE_URI,
       tokenUri: process.env.YNAB_TOKEN_URI,

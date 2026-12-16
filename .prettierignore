@@ -4,3 +4,9 @@ app/routeTree.gen.ts
 prisma/migrations
 app/generated
 .claude/worktrees
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

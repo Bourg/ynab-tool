@@ -2,6 +2,8 @@
   "include": [
     "vite.config.ts",
     "prisma.config.ts",
+    "playwright.config.ts",
+    "e2e/**/*",
     "app/**/*",
     "scripts/**/*",
     ".claude/hooks/**/*"

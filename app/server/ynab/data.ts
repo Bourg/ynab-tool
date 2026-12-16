@@ -8,6 +8,7 @@ import type {
   User,
   YnabIntegration,
 } from '~/generated/prisma/client';
+import config from '~/server/config';
 import { prisma } from '~/server/db';
 
 /** The slice of the YNAB SDK this module uses; tests pass a stub. */
@@ -59,7 +60,7 @@ export class YnabSyncError extends Error {
 }
 
 function defaultYnabApi(integration: Integration): YnabPlansApi {
-  return new API(integration.accessToken).plans;
+  return new API(integration.accessToken, config.ynab.apiUrl).plans;
 }
 
 /** Wraps a YNAB SDK call so failures become a short `YnabSyncError`. */

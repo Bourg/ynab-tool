@@ -100,6 +100,7 @@ YNAB_CLIENT_SECRET="<client secret>"
 | `YNAB_TOKEN_URI`       | YNAB endpoint used to swap the authorization code for tokens and refresh them | Fixed: `https://app.ynab.com/oauth/token`                                                                   |
 | `YNAB_CLIENT_ID`       | Identifies your OAuth application                                             | YNAB Developer Settings (step 3)                                                                            |
 | `YNAB_CLIENT_SECRET`   | Secret for your OAuth application. Used only on the server.                   | YNAB Developer Settings (step 3)                                                                            |
+| `YNAB_API_URL`         | Optional. Base URL of YNAB's API; defaults to `https://api.ynab.com/v1`       | Leave it unset. The test suite points it at a fake YNAB.                                                    |
 
 ## 5. Apply database migrations
 
@@ -185,3 +186,21 @@ Once everything works, you can delete the old volume with `docker volume rm ynab
 | `npm run lint:fix`     | Fix the lint problems ESLint can fix                          |
 | `npm run format`       | Format everything with Prettier and the Prisma schema         |
 | `npm run format:check` | Check formatting without changing files                       |
+| `npm run test:e2e`     | Build, then run the Playwright end-to-end suite               |
+| `npm run test:e2e:ui`  | Build, then open the suite in Playwright's UI mode            |
+| `npm run test:db:down` | Stop the test database container                              |
+
+## Testing
+
+The end-to-end suite in `e2e/` uses [Playwright](https://playwright.dev) to drive the production build in Chromium. One-time setup:
+
+1. Docker, usable without sudo: `docker ps` should work. The suite starts its own Postgres container.
+2. Chromium and its system libraries: `npx playwright install chromium`, then `sudo npx playwright install-deps chromium`.
+
+Then run `npm run test:e2e`. It doesn't need `.env`, and it never touches your development database or real YNAB:
+
+- **Database:** a separate Postgres (`e2e/compose.yaml`) on port 5433, kept in memory. Each run creates the `ynab_tool_e2e` database, applies every migration to it, and drops it afterwards. The container is left running so the next run starts faster; `npm run test:db:down` stops it.
+- **YNAB:** a fake YNAB server (`e2e/fake-ynab/`) on port 3101 handles OAuth, token refresh and the plans API. Each test creates its own fake YNAB user with its own plans.
+- **App:** the built server runs on port 3100, with its whole environment set in `e2e/support/env.ts`. Its log goes to `e2e-server.log`.
+
+After a failure, `npx playwright show-report` opens the HTML report, with a trace of each failed test. To run part of the suite without rebuilding: `npx playwright test assignment.spec.ts`.

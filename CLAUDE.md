@@ -22,13 +22,15 @@ npm run format       # prettier --write . && prisma format
 npm run format:check
 docker compose up -d database        # local Postgres 19 on :5432
 npx prisma migrate dev --name <name> # after editing prisma/schema.prisma
+npm run test:e2e                     # build + Playwright suite (needs Docker)
+npx playwright test <file>[:line]    # rerun part of it without rebuilding
 ```
 
-There is no test suite. `npm install` runs `prisma generate` via postinstall; rerun `npm run db:generate` after schema changes. For migrations that rename things, use `prisma migrate dev --create-only` and hand-edit the SQL into `RENAME`s (see `prisma/migrations/*_rename_budget_to_plan`), since Prisma generates drop + create.
+`npm install` runs `prisma generate` via postinstall; rerun `npm run db:generate` after schema changes. For migrations that rename things, use `prisma migrate dev --create-only` and hand-edit the SQL into `RENAME`s (see `prisma/migrations/*_rename_budget_to_plan`), since Prisma generates drop + create.
 
 ## Environment
 
-`app/server/config.ts` loads `.env` via dotenv and validates with zod at import time (imported by `app/server/db.ts`, so it runs on the first request) — missing or invalid values throw: `APP_ORIGIN`, `DATABASE_URL`, `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY` (32+ chars each: iron-webcrypto's minimum), `YNAB_AUTHORIZE_URI`, `YNAB_TOKEN_URI`, `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET`. Every `app/server/*` module imports `@tanstack/react-start/server-only`, so importing one from client code fails the build; keep that marker on new server modules. The Prisma CLI gets `DATABASE_URL` from `prisma.config.ts` (which loads `.env` itself; Prisma 7 doesn't). Docker Compose passes `.env.docker` via `env_file` to the `app` and `migrate` services.
+`app/server/config.ts` loads `.env` via dotenv and validates with zod at import time (imported by `app/server/db.ts`, so it runs on the first request) — missing or invalid values throw: `APP_ORIGIN`, `DATABASE_URL`, `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY` (32+ chars each: iron-webcrypto's minimum), `YNAB_AUTHORIZE_URI`, `YNAB_TOKEN_URI`, `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET`; `YNAB_API_URL` is optional (defaults to YNAB's API; the tests point it at the fake). Every `app/server/*` module imports `@tanstack/react-start/server-only`, so importing one from client code fails the build; keep that marker on new server modules. The Prisma CLI gets `DATABASE_URL` from `prisma.config.ts` (which loads `.env` itself; Prisma 7 doesn't). Docker Compose passes `.env.docker` via `env_file` to the `app` and `migrate` services.
 
 ## Architecture
 
@@ -44,6 +46,16 @@ There is no test suite. `npm install` runs `prisma generate` via postinstall; re
 - **YNAB data sync** (`app/server/ynab/data.ts`): uses the `ynab` SDK v5 (`api.plans.getPlans()` / `getPlanById(planId, lastKnowledge)`; nullable fields come back as `null`). The plan list is refreshed when `YnabIntegration.plansSyncedAt` is null or over an hour old, or on "Refresh plans" (ignored within 30 s); a refresh also removes the user's associations to plans YNAB no longer returns and deletes plans nobody is associated with. `Plan.serverKnowledge` is YNAB's delta-sync cursor — `null` means full details (accounts/categories) haven't been fetched yet. `updatePlan` does a delta fetch and, in one transaction that locks the plan row and skips stale responses, bulk-upserts accounts/categories (one `INSERT … ON CONFLICT` per table via `$executeRaw`) and deletes deleted (or closed, for accounts) records. Check plan access (`isPlanAssociated`) before any YNAB call; unknown plans are `notFound()`. `app/server/ynab/errors.ts` `toClientError` turns sync failures into short `PublicError`s. YNAB rate-limits to 200 requests/hour per token.
 - **Data model** (`prisma/schema.prisma`, Prisma 7): the client is generated to `app/generated/prisma` (gitignored) — import from `~/generated/prisma/client`, not `@prisma/client`. `PrismaClient` uses the `@prisma/adapter-pg` driver adapter (`app/server/db.ts`). IDs for `Plan`/`Account`/`Category` are YNAB's UUIDs. Users share plans via `UserPlanAssociation`; all plan queries must filter by `userAssociations: { some: { userId } }` (or by a `planId` already authorized that way) for authorization. `sequence` columns preserve YNAB ordering. A category's assignment is either `assignedToAccountId` or `anyAccount = true`; unassigned means both unset. Assignments are shared by everyone on the plan. Only checking and savings accounts of the same plan can be assigned, and hidden or `internal` (YNAB's "Internal Master Category", e.g. Ready to Assign) categories are skipped and left out of totals.
 - **Money**: YNAB amounts are integer milliunits (1/1000 of the currency unit), stored as `BigInt` (they overflow `Int`) and kept as `bigint` through loaders (seroval serializes it) and math; format with `useCurrency` (`app/hooks/useCurrency.tsx`), which takes `bigint | number`.
+
+## Testing
+
+`e2e/` holds the Playwright suite, run against the production build (so production-only behaviour like error masking is tested). Verify changes by adding or extending a spec there, not with throwaway scripts.
+
+- `e2e/global-setup.ts` starts the test Postgres (`e2e/compose.yaml`, port 5433, in memory), recreates and migrates the `ynab_tool_e2e` database, and starts the fake YNAB. `playwright.config.ts` starts the built app on port 3100 with the environment in `e2e/support/env.ts`; the app's log goes to `e2e-server.log`.
+- `e2e/fake-ynab/` is an in-memory YNAB: OAuth (checks PKCE and rotates refresh tokens), `/v1/plans` and `/v1/plans/:id` with delta sync via `server_knowledge`, and a `/__control` API. Tests drive it through `FakeYnabUser` (`client.ts`): seed plans, change or delete accounts and categories, set failure flags (`denyNext`, `rateLimited`), revoke tokens, and read the grant and request logs. The browser picks the fake user with the `fake-ynab-user` cookie. The app reaches it through `YNAB_API_URL` and the `YNAB_*` OAuth URIs.
+- Import `test`/`expect` from `e2e/fixtures.ts`. Fixtures: `ynab` (fake YNAB user), `user` (signed up through the UI), `connected` (plus real OAuth, on the plan list), `openPlan` (opens a plan via the plan list after marking the cached list stale; needed for plans added after connecting), `db` (a `pg` client, only for what the UI can't show or set up). `e2e/support/plans.ts` has `putStandardPlan` (accounts and categories, including hidden, internal and credit card).
+- Every test creates its own users and plans, so tests run fully parallel without cleanup; keep it that way (no shared fixtures or fixed names).
+- Select by role or label (`getByRole`, `getByLabel`); add an `aria-label` to the app rather than test IDs. For server function edge cases, capture the browser's real call with `captureServerFnCall` and replay it changed (`e2e/support/serverFn.ts`); never hard-code server function IDs (they're hashes).
 
 ## Conventions
 
