@@ -9,16 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as PlanPlanIdRouteImport } from './routes/plan/$planId'
+import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as YnabConnectRouteImport } from './routes/ynab/connect'
 import { Route as YnabRedirectRouteImport } from './routes/ynab/redirect'
+import { Route as AuthedPlanPlanIdRouteImport } from './routes/_authed/plan/$planId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -31,10 +31,10 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PlanPlanIdRoute = PlanPlanIdRouteImport.update({
-  id: '/plan/$planId',
-  path: '/plan/$planId',
-  getParentRoute: () => rootRouteImport,
+const AuthedIndexRoute = AuthedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const YnabConnectRoute = YnabConnectRouteImport.update({
   id: '/ynab/connect',
@@ -46,31 +46,37 @@ const YnabRedirectRoute = YnabRedirectRouteImport.update({
   path: '/ynab/redirect',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedPlanPlanIdRoute = AuthedPlanPlanIdRouteImport.update({
+  id: '/plan/$planId',
+  path: '/plan/$planId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/plan/$planId': typeof PlanPlanIdRoute
   '/ynab/connect': typeof YnabConnectRoute
   '/ynab/redirect': typeof YnabRedirectRoute
+  '/plan/$planId': typeof AuthedPlanPlanIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/plan/$planId': typeof PlanPlanIdRoute
   '/ynab/connect': typeof YnabConnectRoute
   '/ynab/redirect': typeof YnabRedirectRoute
+  '/': typeof AuthedIndexRoute
+  '/plan/$planId': typeof AuthedPlanPlanIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
   '/signup': typeof SignupRoute
-  '/plan/$planId': typeof PlanPlanIdRoute
   '/ynab/connect': typeof YnabConnectRoute
   '/ynab/redirect': typeof YnabRedirectRoute
+  '/_authed/': typeof AuthedIndexRoute
+  '/_authed/plan/$planId': typeof AuthedPlanPlanIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -78,43 +84,43 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/signup'
-    | '/plan/$planId'
     | '/ynab/connect'
     | '/ynab/redirect'
+    | '/plan/$planId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/login'
     | '/signup'
-    | '/plan/$planId'
     | '/ynab/connect'
     | '/ynab/redirect'
+    | '/'
+    | '/plan/$planId'
   id:
     | '__root__'
-    | '/'
+    | '/_authed'
     | '/login'
     | '/signup'
-    | '/plan/$planId'
     | '/ynab/connect'
     | '/ynab/redirect'
+    | '/_authed/'
+    | '/_authed/plan/$planId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
   LoginRoute: typeof LoginRoute
   SignupRoute: typeof SignupRoute
-  PlanPlanIdRoute: typeof PlanPlanIdRoute
   YnabConnectRoute: typeof YnabConnectRoute
   YnabRedirectRoute: typeof YnabRedirectRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_authed': {
+      id: '/_authed'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -131,12 +137,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/plan/$planId': {
-      id: '/plan/$planId'
-      path: '/plan/$planId'
-      fullPath: '/plan/$planId'
-      preLoaderRoute: typeof PlanPlanIdRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authed/': {
+      id: '/_authed/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/ynab/connect': {
       id: '/ynab/connect'
@@ -152,14 +158,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YnabRedirectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/plan/$planId': {
+      id: '/_authed/plan/$planId'
+      path: '/plan/$planId'
+      fullPath: '/plan/$planId'
+      preLoaderRoute: typeof AuthedPlanPlanIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
+interface AuthedRouteChildren {
+  AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedPlanPlanIdRoute: typeof AuthedPlanPlanIdRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedIndexRoute: AuthedIndexRoute,
+  AuthedPlanPlanIdRoute: AuthedPlanPlanIdRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthedRoute: AuthedRouteWithChildren,
   LoginRoute: LoginRoute,
   SignupRoute: SignupRoute,
-  PlanPlanIdRoute: PlanPlanIdRoute,
   YnabConnectRoute: YnabConnectRoute,
   YnabRedirectRoute: YnabRedirectRoute,
 }

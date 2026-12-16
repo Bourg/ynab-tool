@@ -66,7 +66,7 @@ const reloadPlan = createServerFn({ method: 'POST' })
     },
   );
 
-export const Route = createFileRoute('/plan/$planId')({
+export const Route = createFileRoute('/_authed/plan/$planId')({
   component: RouteComponent,
   loader: ({ params }) => loader({ data: params }),
 });

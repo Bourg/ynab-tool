@@ -4,8 +4,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { ynabIntegrationMiddleware } from '~/middleware';
 import { findOrInitializePlans } from '~/server/ynab/data';
 
-export const Route = createFileRoute('/')({
-  beforeLoad: async () => {},
+export const Route = createFileRoute('/_authed/')({
   loader: () => loader(),
   component: Index,
 });
