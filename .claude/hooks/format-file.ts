@@ -10,11 +10,29 @@ import path from 'node:path';
 const LINTABLE = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx']);
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
-const bin = (name: string) =>
-  path.join(projectDir, 'node_modules', '.bin', name);
+
+/**
+ * The checkout the file belongs to: the nearest folder above it with a
+ * package.json. Usually the project itself, but files in a git worktree
+ * (e.g. under .claude/worktrees/) must use that worktree's tools and config,
+ * or imports like `~/…` resolve against the wrong tree.
+ */
+function packageRootOf(file: string): string {
+  let dir = path.dirname(file);
+  while (dir.startsWith(projectDir)) {
+    if (existsSync(path.join(dir, 'package.json'))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return projectDir;
+}
+
+let root = projectDir;
+const bin = (name: string) => path.join(root, 'node_modules', '.bin', name);
 
 function run(command: string, args: string[]) {
-  return spawnSync(command, args, { cwd: projectDir, encoding: 'utf8' });
+  return spawnSync(command, args, { cwd: root, encoding: 'utf8' });
 }
 
 async function readStdin(): Promise<string> {
@@ -37,6 +55,8 @@ if (
 ) {
   process.exit(0); // Not a project file
 }
+
+root = packageRootOf(filePath);
 
 if (!existsSync(bin('prettier'))) {
   console.error('Dependencies are not installed; run `npm install`.');
