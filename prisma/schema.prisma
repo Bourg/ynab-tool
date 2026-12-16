@@ -11,8 +11,11 @@ datasource db {
 model User {
   id               Int                   @id @default(autoincrement())
   username         String                @unique
-  hashedPassword   String                @unique
-  salt             String                @unique
+  // Self-describing hash: `$argon2id$...` (PHC format) or, for accounts
+  // created before Argon2id, `$pbkdf2-sha512$...` (see app/server/password.ts)
+  passwordHash     String
+  // Sealed into the session cookie; bumping it logs out every session
+  sessionVersion   Int                   @default(0)
   createdAt        DateTime              @default(now()) @db.Timestamptz()
   updatedAt        DateTime              @updatedAt @db.Timestamptz()
   ynabIntegration  YnabIntegration?
