@@ -1,22 +1,13 @@
 import { redirect } from '@tanstack/react-router';
 import { createMiddleware } from '@tanstack/react-start';
 
-import { prisma } from './server/db';
-import { getLoggedInUserId, getSession } from './server/session';
+import { getAuthenticatedUser } from './server/session';
 import { getUsableIntegration } from './server/ynab/integration';
 
 export const authMiddleware = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
-    const session = await getSession();
-    const userId = getLoggedInUserId(session);
-    if (userId == null) {
-      throw redirect({ to: '/login' });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { ynabIntegration: true },
-    });
+    // Also clears the cookie if the session is invalid or was revoked
+    const user = await getAuthenticatedUser();
     if (user == null) {
       throw redirect({ to: '/login' });
     }

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 
+import LogoutButton from '~/components/LogoutButton';
 import { authMiddleware } from '~/middleware';
 
 // Redirects to /login (via authMiddleware) when there is no valid session.
@@ -30,7 +31,7 @@ function AuthedLayout() {
     <>
       <header>
         <Link to="/">YNAB Tool</Link> <span>{user.username}</span>
-        {/* TODO(integration): render <LogoutButton /> here (workstream B) */}
+        <LogoutButton />
       </header>
       <Outlet />
     </>

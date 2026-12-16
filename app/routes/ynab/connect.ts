@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { getCurrentUser } from '~/server/ynab/currentUser';
+import { getAuthenticatedUser } from '~/server/session';
 import { beginAuthorization } from '~/server/ynab/oauth';
 
 export const Route = createFileRoute('/ynab/connect')({
@@ -12,7 +12,7 @@ export const Route = createFileRoute('/ynab/connect')({
   server: {
     handlers: {
       GET: async () => {
-        const user = await getCurrentUser();
+        const user = await getAuthenticatedUser();
         if (user == null) {
           return redirectTo('/login');
         }

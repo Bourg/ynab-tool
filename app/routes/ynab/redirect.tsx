@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
+import { getAuthenticatedUser } from '~/server/session';
 import { YnabTokenError, exchangeAuthorizationCode } from '~/server/ynab/auth';
-import { getCurrentUser } from '~/server/ynab/currentUser';
 import { saveIntegration } from '~/server/ynab/integration';
 import { completeAuthorization } from '~/server/ynab/oauth';
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/ynab/redirect')({
           return next();
         }
 
-        const user = await getCurrentUser();
+        const user = await getAuthenticatedUser();
         if (user == null) {
           return redirectTo('/login');
         }
