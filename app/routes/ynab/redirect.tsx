@@ -1,6 +1,5 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { zodValidator } from '@tanstack/zod-adapter';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 
@@ -24,7 +23,7 @@ const loadAccessToken = createServerFn({ method: 'POST' })
   });
 
 export const Route = createFileRoute('/ynab/redirect')({
-  validateSearch: zodValidator(codeValidator),
+  validateSearch: codeValidator,
   component: Redirect,
 });
 

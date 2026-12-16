@@ -1,4 +1,4 @@
-import { TypeOf, z } from 'zod';
+import { z } from 'zod';
 
 export function getAuthorizeUri({
   origin,
@@ -26,7 +26,7 @@ export const tokenResponseValidator = z.object({
   created_at: z.number(),
 });
 
-export type TokenResponse = TypeOf<typeof tokenResponseValidator>;
+export type TokenResponse = z.infer<typeof tokenResponseValidator>;
 
 export function getRedirectUri({ origin }: { origin: string }) {
   return `${origin}/ynab/redirect`;

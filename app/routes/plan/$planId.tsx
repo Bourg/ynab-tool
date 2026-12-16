@@ -1,35 +1,32 @@
-import { Account, Budget, Category } from '@prisma/client';
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
+import type { Account, Category, Plan } from '~/generated/prisma/client';
 import { useCurrency } from '~/hooks/useCurrency';
 import { authMiddleware, ynabIntegrationMiddleware } from '~/middleware';
 import { prisma } from '~/server/db';
-import { findOrInitializeBudget, updateBudget } from '~/server/ynab/data';
+import { findOrInitializePlan, updatePlan } from '~/server/ynab/data';
 
 const loader = createServerFn()
   .middleware([ynabIntegrationMiddleware])
-  .validator(z.object({ budgetId: z.string() }))
-  .handler(
-    async ({ context: { user, ynabIntegration }, data: { budgetId } }) => {
-      const budget = await findOrInitializeBudget(
-        user.id,
-        budgetId,
-        ynabIntegration,
-      );
+  .validator(z.object({ planId: z.string() }))
+  .handler(async ({ context: { user, ynabIntegration }, data: { planId } }) => {
+    // Only returns plans the user is associated with
+    const plan = await findOrInitializePlan(user.id, planId, ynabIntegration);
 
-      const nextCategoryToAssign = await prisma.category.findFirst({
-        where: {
-          assignedToAccount: null,
-          anyAccount: false,
-        },
-      });
+    const nextCategoryToAssign = await prisma.category.findFirst({
+      where: {
+        planId: plan.id,
+        assignedToAccount: null,
+        anyAccount: false,
+      },
+      orderBy: { sequence: 'asc' },
+    });
 
-      return { budget, nextCategoryToAssign };
-    },
-  );
+    return { plan, nextCategoryToAssign };
+  });
 
 const assignCategoryToAccount = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
@@ -44,7 +41,7 @@ const assignCategoryToAccount = createServerFn({ method: 'POST' })
       },
       where: {
         id: categoryId,
-        budget: {
+        plan: {
           userAssociations: {
             some: {
               userId: user.id,
@@ -55,28 +52,28 @@ const assignCategoryToAccount = createServerFn({ method: 'POST' })
     });
   });
 
-const reloadBudget = createServerFn({ method: 'POST' })
+const reloadPlan = createServerFn({ method: 'POST' })
   .middleware([ynabIntegrationMiddleware])
   .validator(
-    z.object({ budgetId: z.string(), serverKnowledge: z.number().nullable() }),
+    z.object({ planId: z.string(), serverKnowledge: z.number().nullable() }),
   )
   .handler(
     async ({
       context: { user, ynabIntegration },
-      data: { budgetId, serverKnowledge },
+      data: { planId, serverKnowledge },
     }) => {
-      await updateBudget(user.id, budgetId, ynabIntegration, serverKnowledge);
+      await updatePlan(user.id, planId, ynabIntegration, serverKnowledge);
     },
   );
 
-export const Route = createFileRoute('/budget/$budgetId')({
+export const Route = createFileRoute('/plan/$planId')({
   component: RouteComponent,
   loader: ({ params }) => loader({ data: params }),
 });
 
 function RouteComponent() {
   const { invalidate } = useRouter();
-  const { budget, nextCategoryToAssign } = Route.useLoaderData();
+  const { plan, nextCategoryToAssign } = Route.useLoaderData();
 
   const assignNext = useCallback(
     (accountId: string | null) =>
@@ -91,19 +88,19 @@ function RouteComponent() {
 
   return (
     <main>
-      <h1>{budget.name}</h1>
+      <h1>{plan.name}</h1>
       {nextCategoryToAssign == null ? (
         <BalancingResults
-          budget={budget}
-          accounts={budget.accounts}
-          categories={budget.categories}
+          plan={plan}
+          accounts={plan.accounts}
+          categories={plan.categories}
         />
       ) : (
         <>
           <p>
             <em>Next category to assign:</em> {nextCategoryToAssign.name}
           </p>
-          {budget.accounts
+          {plan.accounts
             .filter((a) => isAssignableAccountType(a.type))
             .map((account) => (
               <button onClick={() => assignNext(account.id)}>
@@ -115,30 +112,30 @@ function RouteComponent() {
       )}
       <button
         onClick={() =>
-          reloadBudget({
+          reloadPlan({
             data: {
-              budgetId: budget.id,
-              serverKnowledge: budget.serverKnowledge,
+              planId: plan.id,
+              serverKnowledge: plan.serverKnowledge,
             },
           }).then(() => invalidate())
         }
       >
-        Reload Budget
+        Reload Plan
       </button>
     </main>
   );
 }
 
 function BalancingResults({
-  budget,
+  plan,
   accounts,
   categories,
 }: {
-  budget: Budget;
+  plan: Plan;
   accounts: Account[];
   categories: Category[];
 }) {
-  const currency = useCurrency(budget.isoCurrencyCode);
+  const currency = useCurrency(plan.isoCurrencyCode);
 
   const levelingAccounts = accounts.filter((a) =>
     isAssignableAccountType(a.type),

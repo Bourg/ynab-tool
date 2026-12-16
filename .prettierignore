@@ -2,3 +2,4 @@
 package-lock.json
 app/routeTree.gen.ts
 prisma/migrations
+app/generated

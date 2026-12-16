@@ -1,18 +1,44 @@
 services:
   app:
-    build: .
-    volumes:
-      - '.env.docker:/build/.env'
+    build:
+      context: .
+      target: runtime
+    env_file: .env.docker
+    environment:
+      PORT: '3000'
     ports:
       - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Applies pending Prisma migrations, then exits
+  migrate:
+    build:
+      context: .
+      target: build
+    env_file: .env.docker
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    depends_on:
+      database:
+        condition: service_healthy
+
   database:
-    image: postgres:17
+    image: postgres:19
     shm_size: 128mb
     ports:
       - '5432:5432'
     environment:
       POSTGRES_PASSWORD: development-only-postgres-password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 2s
+      timeout: 5s
+      retries: 15
     volumes:
-      - 'pgdata:/var/lib/postgresql/data'
+      # Postgres 18+ keeps its data in a version-specific folder under
+      # /var/lib/postgresql, so the volume is mounted at the parent.
+      - 'pgdata19:/var/lib/postgresql'
+
 volumes:
-  pgdata: {}
+  pgdata19: {}

@@ -2,28 +2,30 @@ import { redirect } from '@tanstack/react-router';
 import { createMiddleware } from '@tanstack/react-start';
 
 import { prisma } from './server/db';
-import { getLoggedInUserId, useSession } from './server/session';
+import { getLoggedInUserId, getSession } from './server/session';
 import { refreshAccessToken } from './server/ynab/auth';
 
-export const authMiddleware = createMiddleware().server(async ({ next }) => {
-  const session = await useSession();
-  const userId = getLoggedInUserId(session);
-  if (userId == null) {
-    throw redirect({ to: '/login' });
-  }
+export const authMiddleware = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    const session = await getSession();
+    const userId = getLoggedInUserId(session);
+    if (userId == null) {
+      throw redirect({ to: '/login' });
+    }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { ynabIntegration: true },
-  });
-  if (user == null) {
-    throw redirect({ to: '/login' });
-  }
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { ynabIntegration: true },
+    });
+    if (user == null) {
+      throw redirect({ to: '/login' });
+    }
 
-  return await next({ context: { user } });
-});
+    return await next({ context: { user } });
+  },
+);
 
-export const ynabIntegrationMiddleware = createMiddleware()
+export const ynabIntegrationMiddleware = createMiddleware({ type: 'function' })
   .middleware([authMiddleware])
   .server(async ({ next, context: { user } }) => {
     let { ynabIntegration } = user;

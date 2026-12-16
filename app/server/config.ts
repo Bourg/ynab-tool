@@ -1,9 +1,12 @@
 import { config as configDotenv } from 'dotenv';
 import { z } from 'zod';
 
-configDotenv();
+configDotenv({ quiet: true });
 
 const configSchema = z.object({
+  database: z.object({
+    url: z.string(),
+  }),
   auth: z.object({
     saltLengthBytes: z.number(),
     keyLengthBytes: z.number(),
@@ -23,6 +26,7 @@ const configSchema = z.object({
 });
 
 const config = configSchema.parse({
+  database: { url: process.env.DATABASE_URL },
   auth: { saltLengthBytes: 32, keyLengthBytes: 128, iterations: 654321 },
   ynab: {
     oauth: {

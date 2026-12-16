@@ -2,11 +2,11 @@
 
 A web app that connects to your YNAB account and helps you match your YNAB categories to the real bank accounts (checking and savings) that hold the money. For each account, it then works out a "minimum working balance" and shows whether the account is short or has money left over.
 
-Built with TanStack Start (React 19, Vinxi/Vite), Prisma and PostgreSQL.
+Built with TanStack Start (React 19, Vite), Prisma and PostgreSQL. YNAB now calls budgets "plans", and so does this app.
 
 ## Prerequisites
 
-- Node.js 22.18 or newer (the setup script runs TypeScript directly with Node's built-in type stripping)
+- Node.js 26 (the version is pinned in `.nvmrc`; with nvm, run `nvm use`). `npm install` refuses older versions.
 - Docker and Docker Compose, for the local PostgreSQL database (or any PostgreSQL server you can reach)
 - A YNAB account
 
@@ -16,7 +16,7 @@ Built with TanStack Start (React 19, Vinxi/Vite), Prisma and PostgreSQL.
 npm install
 ```
 
-This also runs `prisma generate` (via `postinstall`), which builds the Prisma client from `prisma/schema.prisma`.
+This also runs `prisma generate` (via `postinstall`), which builds the Prisma client from `prisma/schema.prisma` into `app/generated/prisma` (not committed). Prisma 7 no longer regenerates it during `prisma migrate dev`, so run `npm run db:generate` after changing the schema.
 
 ## 2. Start PostgreSQL
 
@@ -24,7 +24,7 @@ This also runs `prisma generate` (via `postinstall`), which builds the Prisma cl
 docker compose up -d database
 ```
 
-This starts PostgreSQL 17 on `localhost:5432` with these settings:
+This starts PostgreSQL 19 on `localhost:5432` with these settings:
 
 | Setting  | Value                                |
 | -------- | ------------------------------------ |
@@ -32,7 +32,7 @@ This starts PostgreSQL 17 on `localhost:5432` with these settings:
 | Password | `development-only-postgres-password` |
 | Database | `postgres`                           |
 
-The data is kept in the `pgdata` Docker volume.
+The data is kept in the `pgdata19` Docker volume. If you ran this project before the upgrade from Postgres 17, see [Moving data from Postgres 17](#moving-data-from-postgres-17).
 
 ## 3. Register a YNAB OAuth application
 
@@ -66,7 +66,7 @@ It generates a random `SESSION_SECRET` and fills in the defaults for `DATABASE_U
 npm run setup -- --client-id <id> --client-secret <secret> --force
 ```
 
-To write the file by hand instead, create a `.env` file in the project root. Git ignores it. The server loads it with `dotenv` and checks it with zod when it starts (`app/server/config.ts`), and refuses to start if any variable is missing. The Prisma CLI reads `DATABASE_URL` from this same file.
+To write the file by hand instead, create a `.env` file in the project root. Git ignores it. The server loads it with `dotenv` and checks it with zod when it starts (`app/server/config.ts`), and refuses to start if any variable is missing. The Prisma CLI reads `DATABASE_URL` from this same file, through `prisma.config.ts`.
 
 ```dotenv
 # PostgreSQL connection string used by Prisma
@@ -112,13 +112,13 @@ Open http://localhost:3000, then:
 1. Go to `/signup` and create an account. This is the app's own username and password, separate from YNAB.
 2. The app sends you to `/ynab/connect`, which forwards you to YNAB to approve access.
 3. YNAB sends you back to `/ynab/redirect`. The app saves your tokens and refreshes them automatically when they expire.
-4. The home page lists your budgets. Open one to assign each category to an account.
+4. The home page lists your YNAB plans. Open one to assign each category to an account.
 
 The session cookie is set with `Secure`. Browsers accept that on `http://localhost`, but any other host needs HTTPS or you won't stay logged in.
 
 ## Running with Docker Compose
 
-The `app` service builds the production image and mounts `.env.docker` from the project root as its `.env`. Create `.env.docker` with the same variables as above, but point `DATABASE_URL` at the Compose service name instead of `localhost`:
+The `app` and `migrate` services read their environment from `.env.docker` in the project root. Create it with the same variables as above, but point `DATABASE_URL` at the Compose service name instead of `localhost`:
 
 ```dotenv
 DATABASE_URL="postgresql://postgres:development-only-postgres-password@database:5432/postgres"
@@ -130,7 +130,31 @@ Then:
 docker compose up --build
 ```
 
-The image doesn't run migrations. Apply them from your machine against the exposed port (`npx prisma migrate deploy`, using the `localhost` `DATABASE_URL`) before the first start.
+Compose starts Postgres, waits for it to be healthy, runs `prisma migrate deploy` in the one-off `migrate` service, and only then starts the app on port 3000. The app image contains only the bundled server in `.output/`.
+
+## Moving data from Postgres 17
+
+Earlier versions of this project ran Postgres 17 with its data in a volume named `pgdata` (shown as `ynab-tool_pgdata` in `docker volume ls`). Postgres 18 and later store data at a different path and can't read a 17 data folder, so the project now uses a new, empty `pgdata19` volume. The old volume isn't touched or deleted.
+
+Plan, account and category data re-syncs from YNAB, but your app login and category-to-account assignments exist only in this database. To keep them, copy the data across:
+
+```bash
+# 1. Dump the old database, using a temporary Postgres 17 container on the old volume
+docker run -d --name pg17-export -v ynab-tool_pgdata:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=development-only-postgres-password postgres:17
+sleep 5
+docker exec pg17-export pg_dump -U postgres -d postgres > pg17-backup.sql
+docker rm -f pg17-export
+
+# 2. Start Postgres 19 and restore the dump into the empty database
+docker compose up -d database
+docker compose exec -T database psql -U postgres -d postgres < pg17-backup.sql
+
+# 3. Apply the migrations added since, including the budget → plan rename
+npx prisma migrate deploy
+```
+
+Once everything works, you can delete the old volume with `docker volume rm ynab-tool_pgdata`. If a Postgres 17 container from this project is still running, stop it first with `docker compose down`.
 
 ## Scripts
 
@@ -139,7 +163,8 @@ The image doesn't run migrations. Apply them from your machine against the expos
 | `npm run setup`        | Write `.env` interactively                                    |
 | `npm run dev`          | Start the development server                                  |
 | `npm run build`        | Build for production (into `.output/`)                        |
-| `npm run start`        | Run the production build                                      |
+| `npm run start`        | Run the production build (`node .output/server/index.mjs`)    |
+| `npm run db:generate`  | Regenerate the Prisma client after schema changes             |
 | `npm run check`        | Type-check, lint and check formatting (run before committing) |
 | `npm run typecheck`    | Type-check with `tsc`                                         |
 | `npm run lint`         | Lint with ESLint                                              |

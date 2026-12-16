@@ -5,7 +5,7 @@ import { z } from 'zod';
 import AuthForm from '~/components/AuthForm';
 import { isCorrectPassword } from '~/server/auth';
 import { prisma } from '~/server/db';
-import { setLoggedIn, useSession } from '~/server/session';
+import { setLoggedIn, getSession } from '~/server/session';
 
 export const Route = createFileRoute('/login')({
   component: Login,
@@ -31,7 +31,7 @@ const login = createServerFn({ method: 'POST' })
     });
 
     if (passwordIsCorrect) {
-      const session = await useSession();
+      const session = await getSession();
       await setLoggedIn(session, user.id);
     } else {
       throw Error('Could not log in');

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import AuthForm from '~/components/AuthForm';
 import { hashPassword, newSalt } from '~/server/auth';
 import { prisma } from '~/server/db';
-import { setLoggedIn, useSession } from '~/server/session';
+import { setLoggedIn, getSession } from '~/server/session';
 
 export const Route = createFileRoute('/signup')({
   component: Login,
@@ -22,7 +22,7 @@ const signup = createServerFn({ method: 'POST' })
     const salt = newSalt();
     const [hashedPassword, session] = await Promise.all([
       hashPassword({ password, salt }),
-      useSession(),
+      getSession(),
     ]);
 
     const user = await prisma.user.create({

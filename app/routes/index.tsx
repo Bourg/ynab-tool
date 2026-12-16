@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 
 import { ynabIntegrationMiddleware } from '~/middleware';
-import { findOrInitializeBudgets } from '~/server/ynab/data';
+import { findOrInitializePlans } from '~/server/ynab/data';
 
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {},
@@ -13,23 +13,23 @@ export const Route = createFileRoute('/')({
 const loader = createServerFn()
   .middleware([ynabIntegrationMiddleware])
   .handler(async ({ context: { user, ynabIntegration } }) => {
-    const budgets = await findOrInitializeBudgets(user.id, ynabIntegration);
+    const plans = await findOrInitializePlans(user.id, ynabIntegration);
 
     return {
-      budgets,
+      plans,
     };
   });
 
-export function Index() {
-  const { budgets } = Route.useLoaderData();
+function Index() {
+  const { plans } = Route.useLoaderData();
 
   return (
     <main>
       <ul>
-        {budgets.map((budget) => (
-          <li key={budget.id}>
-            <Link to="/budget/$budgetId" params={{ budgetId: budget.id }}>
-              {budget.name}
+        {plans.map((plan) => (
+          <li key={plan.id}>
+            <Link to="/plan/$planId" params={{ planId: plan.id }}>
+              {plan.name}
             </Link>
           </li>
         ))}

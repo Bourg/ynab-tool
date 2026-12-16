@@ -1,38 +1,38 @@
-import { Budget, User, YnabIntegration } from '@prisma/client';
 import { API } from 'ynab';
 
+import type { Plan, User, YnabIntegration } from '~/generated/prisma/client';
 import { prisma } from '~/server/db';
 
-export async function findOrInitializeBudgets(
+export async function findOrInitializePlans(
   userId: User['id'],
   integration: YnabIntegration,
-): Promise<Array<Budget>> {
-  const budgets = await findBudgets(userId);
-  if (budgets.length > 0) {
-    return budgets;
+): Promise<Array<Plan>> {
+  const plans = await findPlans(userId);
+  if (plans.length > 0) {
+    return plans;
   }
 
-  await updateBudgets(userId, integration);
-  return findBudgets(userId);
+  await updatePlans(userId, integration);
+  return findPlans(userId);
 }
 
-export async function findOrInitializeBudget(
+export async function findOrInitializePlan(
   userId: User['id'],
-  budgetId: Budget['id'],
+  planId: Plan['id'],
   integration: YnabIntegration,
 ) {
-  return findOrInitializeBudgetInternal(userId, budgetId, integration, true);
+  return findOrInitializePlanInternal(userId, planId, integration, true);
 }
 
-async function findOrInitializeBudgetInternal(
+async function findOrInitializePlanInternal(
   userId: User['id'],
-  budgetId: Budget['id'],
+  planId: Plan['id'],
   integration: YnabIntegration,
   attemptLoad: boolean,
 ) {
-  const budget = await prisma.budget.findUnique({
+  const plan = await prisma.plan.findUnique({
     where: {
-      id: budgetId,
+      id: planId,
       userAssociations: {
         some: { userId },
       },
@@ -47,60 +47,61 @@ async function findOrInitializeBudgetInternal(
     },
   });
 
-  if (budget != null && budget.serverKnowledge != null) {
-    return budget;
+  if (plan != null && plan.serverKnowledge != null) {
+    return plan;
   }
 
   if (!attemptLoad) {
-    throw new Error('Budget failed to load');
+    throw new Error('Plan failed to load');
   }
 
-  await updateBudget(userId, budgetId, integration);
+  await updatePlan(userId, planId, integration);
 
-  return findOrInitializeBudgetInternal(userId, budgetId, integration, false);
+  return findOrInitializePlanInternal(userId, planId, integration, false);
 }
 
-export async function updateBudget(
+export async function updatePlan(
   userId: User['id'],
-  budgetId: Budget['id'],
+  planId: Plan['id'],
   integration: YnabIntegration,
-  serverKnowledge?: Budget['serverKnowledge'],
+  serverKnowledge?: Plan['serverKnowledge'],
 ) {
-  const budgetResponse = await new API(
-    integration.accessToken,
-  ).budgets.getBudgetById(budgetId, serverKnowledge ?? undefined);
+  const planResponse = await new API(integration.accessToken).plans.getPlanById(
+    planId,
+    serverKnowledge ?? undefined,
+  );
 
-  const budget = budgetResponse.data.budget;
+  const plan = planResponse.data.plan;
 
   const [updatedAccounts, deletedAccountIds] = splitDeletions(
-    budget.accounts,
+    plan.accounts,
     (a) => a.deleted || a.closed,
   );
   const [updatedCategories, deletedCategoryIds] = splitDeletions(
-    budget.categories,
+    plan.categories,
     (c) => c.deleted,
   );
 
   await prisma.$transaction(async (tx) => {
-    const budgetPayload = {
-      name: budget.name,
-      isoCurrencyCode: budget.currency_format!.iso_code,
-      serverKnowledge: budgetResponse.data.server_knowledge,
+    const planPayload = {
+      name: plan.name,
+      isoCurrencyCode: getIsoCurrencyCode(plan),
+      serverKnowledge: planResponse.data.server_knowledge,
       userAssociations: {
         connect: {
-          userId_budgetId: { userId, budgetId },
+          userId_planId: { userId, planId },
         },
       },
     } as const;
 
-    const upsertBudget = tx.budget.upsert({
+    const upsertPlan = tx.plan.upsert({
       create: {
-        ...budgetPayload,
-        id: budgetId,
+        ...planPayload,
+        id: planId,
       },
-      update: budgetPayload,
+      update: planPayload,
       where: {
-        id: budgetId,
+        id: planId,
       },
     });
 
@@ -125,7 +126,7 @@ export async function updateBudget(
           },
           create: {
             id: account.id,
-            budgetId: budget.id,
+            planId: plan.id,
             name: account.name,
             balance: account.balance,
             type: account.type,
@@ -147,7 +148,7 @@ export async function updateBudget(
           },
           create: {
             id: category.id,
-            budgetId: budget.id,
+            planId: plan.id,
             name: category.name,
             balance: category.balance,
             hidden: category.hidden,
@@ -160,7 +161,7 @@ export async function updateBudget(
     );
 
     await Promise.all([
-      upsertBudget,
+      upsertPlan,
       deleteAccounts,
       deleteCategories,
       updateAccounts,
@@ -169,8 +170,8 @@ export async function updateBudget(
   });
 }
 
-function findBudgets(userId: User['id']) {
-  return prisma.budget.findMany({
+function findPlans(userId: User['id']) {
+  return prisma.plan.findMany({
     where: {
       userAssociations: {
         some: {
@@ -184,31 +185,29 @@ function findBudgets(userId: User['id']) {
   });
 }
 
-async function updateBudgets(userId: User['id'], integration: YnabIntegration) {
-  const budgetsResponse = await new API(
-    integration.accessToken,
-  ).budgets.getBudgets();
+async function updatePlans(userId: User['id'], integration: YnabIntegration) {
+  const plansResponse = await new API(integration.accessToken).plans.getPlans();
 
   await prisma.$transaction((tx) =>
     Promise.all(
-      budgetsResponse.data.budgets.map((budget) => {
+      plansResponse.data.plans.map((plan) => {
         const payload = {
-          id: budget.id,
-          name: budget.name,
-          isoCurrencyCode: budget.currency_format!.iso_code,
+          id: plan.id,
+          name: plan.name,
+          isoCurrencyCode: getIsoCurrencyCode(plan),
           userAssociations: {
             connectOrCreate: {
               create: { userId },
-              where: { userId_budgetId: { userId, budgetId: budget.id } },
+              where: { userId_planId: { userId, planId: plan.id } },
             },
           },
         } as const;
 
-        return tx.budget.upsert({
+        return tx.plan.upsert({
           create: payload,
           update: payload,
           where: {
-            id: budget.id,
+            id: plan.id,
           },
         });
       }),
@@ -234,4 +233,14 @@ function splitDeletions<T extends { id: any }>(
   }
 
   return [notDeleted, deletedIds];
+}
+
+function getIsoCurrencyCode(plan: {
+  name: string;
+  currency_format?: { iso_code: string } | null;
+}): string {
+  if (plan.currency_format == null) {
+    throw new Error(`YNAB plan "${plan.name}" has no currency format`);
+  }
+  return plan.currency_format.iso_code;
 }

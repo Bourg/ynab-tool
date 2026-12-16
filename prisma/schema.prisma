@@ -1,21 +1,22 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
 }
 
+// The connection URL lives in prisma.config.ts
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
-  id                 Int                     @id @default(autoincrement())
-  username           String                  @unique
-  hashedPassword     String                  @unique
-  salt               String                  @unique
-  createdAt          DateTime                @default(now()) @db.Timestamptz()
-  updatedAt          DateTime                @updatedAt @db.Timestamptz()
-  ynabIntegration    YnabIntegration?
-  budgetAssociations UserBudgetAssociation[]
+  id               Int                   @id @default(autoincrement())
+  username         String                @unique
+  hashedPassword   String                @unique
+  salt             String                @unique
+  createdAt        DateTime              @default(now()) @db.Timestamptz()
+  updatedAt        DateTime              @updatedAt @db.Timestamptz()
+  ynabIntegration  YnabIntegration?
+  planAssociations UserPlanAssociation[]
 }
 
 model YnabIntegration {
@@ -28,25 +29,25 @@ model YnabIntegration {
   expiresAt    DateTime @db.Timestamptz()
 }
 
-model Budget {
-  id               String                  @id
+model Plan {
+  id               String                @id
   serverKnowledge  Int?
   name             String
   isoCurrencyCode  String
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt @db.Timestamptz()
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt @db.Timestamptz()
   accounts         Account[]
   categories       Category[]
-  userAssociations UserBudgetAssociation[]
+  userAssociations UserPlanAssociation[]
 }
 
-model UserBudgetAssociation {
-  userId   Int
-  user     User   @relation(fields: [userId], references: [id])
-  budgetId String
-  budget   Budget @relation(fields: [budgetId], references: [id])
+model UserPlanAssociation {
+  userId Int
+  user   User   @relation(fields: [userId], references: [id])
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id])
 
-  @@unique([userId, budgetId])
+  @@unique([userId, planId])
 }
 
 model Account {
@@ -57,11 +58,11 @@ model Account {
   type               String
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt @db.Timestamptz()
-  budget             Budget     @relation(fields: [budgetId], references: [id])
-  budgetId           String
+  plan               Plan       @relation(fields: [planId], references: [id])
+  planId             String
   assignedCategories Category[]
 
-  @@index([budgetId, sequence])
+  @@index([planId, sequence])
 }
 
 model Category {
@@ -72,11 +73,11 @@ model Category {
   hidden              Boolean
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt @db.Timestamptz()
-  budgetId            String
-  budget              Budget   @relation(fields: [budgetId], references: [id])
+  planId              String
+  plan                Plan     @relation(fields: [planId], references: [id])
   assignedToAccountId String?
   assignedToAccount   Account? @relation(fields: [assignedToAccountId], references: [id])
   anyAccount          Boolean  @default(false)
 
-  @@index([budgetId, sequence])
+  @@index([planId, sequence])
 }
