@@ -1,3 +1,4 @@
+import '@tanstack/react-start/server-only';
 import { getCookie, setCookie } from '@tanstack/react-start/server';
 import { defaults, seal, unseal } from 'iron-webcrypto';
 import { z } from 'zod';

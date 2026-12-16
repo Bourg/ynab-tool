@@ -1,3 +1,4 @@
+import '@tanstack/react-start/server-only';
 import config from '~/server/config';
 import { getRedirectUri, tokenResponseValidator } from '~/util/ynab';
 

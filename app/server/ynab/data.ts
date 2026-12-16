@@ -1,3 +1,4 @@
+import '@tanstack/react-start/server-only';
 import { API } from 'ynab';
 
 import type { Plan, User, YnabIntegration } from '~/generated/prisma/client';
