@@ -58,12 +58,20 @@ const loader = createServerFn()
 
 const ASSIGN_FAILED = 'Could not assign that category. Reload and try again.';
 
-const assignCategoryToAccount = createServerFn({ method: 'POST' })
+/** Where a category's money is held, or 'unassigned' to clear it. */
+const assignmentSchema = z.union([
+  z.object({ accountId: z.string() }),
+  z.literal('anyAccount'),
+  z.literal('unassigned'),
+]);
+type Assignment = z.infer<typeof assignmentSchema>;
+
+const setCategoryAssignment = createServerFn({ method: 'POST' })
   .middleware([authMiddleware])
-  .validator(
-    z.object({ accountId: z.string().nullable(), categoryId: z.string() }),
-  )
-  .handler(async ({ context: { user }, data: { accountId, categoryId } }) => {
+  .validator(z.object({ categoryId: z.string(), assignment: assignmentSchema }))
+  .handler(async ({ context: { user }, data: { categoryId, assignment } }) => {
+    const accountId =
+      typeof assignment === 'object' ? assignment.accountId : null;
     let count: number;
     try {
       // One conditional UPDATE: the category must be in a plan the user is
@@ -72,7 +80,7 @@ const assignCategoryToAccount = createServerFn({ method: 'POST' })
       ({ count } = await prisma.category.updateMany({
         data: {
           assignedToAccountId: accountId,
-          anyAccount: accountId == null,
+          anyAccount: assignment === 'anyAccount',
         },
         where: {
           id: categoryId,
@@ -139,11 +147,15 @@ function RouteComponent() {
     }
   };
 
-  const assignNext = (categoryId: string, accountId: string | null) =>
+  const assign = (categoryId: string, assignment: Assignment) =>
     run(
-      () => assignCategoryToAccount({ data: { categoryId, accountId } }),
+      () => setCategoryAssignment({ data: { categoryId, assignment } }),
       ASSIGN_FAILED,
     );
+
+  const assignableAccounts = plan.accounts.filter((a) =>
+    isAssignableAccountType(a.type),
+  );
 
   return (
     <main>
@@ -159,22 +171,22 @@ function RouteComponent() {
           <p>
             <em>Next category to assign:</em> {nextCategoryToAssign.name}
           </p>
-          {plan.accounts
-            .filter((a) => isAssignableAccountType(a.type))
-            .map((account) => (
-              <button
-                key={account.id}
-                type="button"
-                disabled={pending}
-                onClick={() => assignNext(nextCategoryToAssign.id, account.id)}
-              >
-                {account.name}
-              </button>
-            ))}
+          {assignableAccounts.map((account) => (
+            <button
+              key={account.id}
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                assign(nextCategoryToAssign.id, { accountId: account.id })
+              }
+            >
+              {account.name}
+            </button>
+          ))}
           <button
             type="button"
             disabled={pending}
-            onClick={() => assignNext(nextCategoryToAssign.id, null)}
+            onClick={() => assign(nextCategoryToAssign.id, 'anyAccount')}
           >
             Any account
           </button>
@@ -193,7 +205,122 @@ function RouteComponent() {
         {pending ? 'Working…' : 'Reload Plan'}
       </button>
       {error != null && <p role="alert">{error}</p>}
+      <AssignmentsTable
+        plan={plan}
+        accounts={assignableAccounts}
+        categories={plan.categories.filter(isActiveCategory)}
+        pending={pending}
+        onAssign={assign}
+      />
     </main>
+  );
+}
+
+const UNASSIGNED = 'unassigned';
+const ANY_ACCOUNT = 'anyAccount';
+
+/** The <select> value for a category's current assignment. */
+function assignmentValue(
+  category: Pick<Category, 'assignedToAccountId' | 'anyAccount'>,
+): string {
+  if (category.assignedToAccountId != null) return category.assignedToAccountId;
+  return category.anyAccount ? ANY_ACCOUNT : UNASSIGNED;
+}
+
+function assignmentFromValue(value: string): Assignment {
+  if (value === UNASSIGNED || value === ANY_ACCOUNT) return value;
+  return { accountId: value };
+}
+
+/** Every assignable category with its current assignment, editable in place. */
+function AssignmentsTable({
+  plan,
+  accounts,
+  categories,
+  pending,
+  onAssign,
+}: {
+  plan: Plan;
+  accounts: Account[];
+  categories: Category[];
+  pending: boolean;
+  onAssign: (categoryId: string, assignment: Assignment) => void;
+}) {
+  const currency = useCurrency(plan.isoCurrencyCode);
+  const [showUnassignedOnly, setShowUnassignedOnly] = useState(false);
+
+  const assignedCount = categories.filter(
+    (c) => assignmentValue(c) !== UNASSIGNED,
+  ).length;
+  const shown = showUnassignedOnly
+    ? categories.filter((c) => assignmentValue(c) === UNASSIGNED)
+    : categories;
+
+  return (
+    <section>
+      <h2>Assignments</h2>
+      <p>
+        {assignedCount} of {categories.length} categories assigned.{' '}
+        <label>
+          <input
+            type="checkbox"
+            checked={showUnassignedOnly}
+            onChange={(e) => setShowUnassignedOnly(e.target.checked)}
+          />{' '}
+          Show unassigned only
+        </label>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Balance</th>
+            <th>Held in</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((category) => {
+            const value = assignmentValue(category);
+            return (
+              <tr key={category.id}>
+                <td>{category.name}</td>
+                <td>{currency(category.balance)}</td>
+                <td>
+                  <select
+                    aria-label={`Account for ${category.name}`}
+                    value={value}
+                    disabled={pending}
+                    onChange={(e) =>
+                      onAssign(category.id, assignmentFromValue(e.target.value))
+                    }
+                  >
+                    <option value={UNASSIGNED}>Unassigned</option>
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                    <option value={ANY_ACCOUNT}>Any account</option>
+                  </select>
+                </td>
+                <td>
+                  {value !== UNASSIGNED && (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => onAssign(category.id, 'unassigned')}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
