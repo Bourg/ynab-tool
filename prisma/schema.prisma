@@ -1,82 +1,93 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
 }
 
+// The connection URL lives in prisma.config.ts
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
-  id                 Int                     @id @default(autoincrement())
-  username           String                  @unique
-  hashedPassword     String                  @unique
-  salt               String                  @unique
-  createdAt          DateTime                @default(now()) @db.Timestamptz()
-  updatedAt          DateTime                @updatedAt @db.Timestamptz()
-  ynabIntegration    YnabIntegration?
-  budgetAssociations UserBudgetAssociation[]
+  id               Int                   @id @default(autoincrement())
+  username         String                @unique
+  // Self-describing hash: `$argon2id$...` (PHC format) or, for accounts
+  // created before Argon2id, `$pbkdf2-sha512$...` (see app/server/password.ts)
+  passwordHash     String
+  // Sealed into the session cookie; bumping it logs out every session
+  sessionVersion   Int                   @default(0)
+  createdAt        DateTime              @default(now()) @db.Timestamptz()
+  updatedAt        DateTime              @updatedAt @db.Timestamptz()
+  ynabIntegration  YnabIntegration?
+  planAssociations UserPlanAssociation[]
 }
 
 model YnabIntegration {
-  id           Int      @id @default(autoincrement())
-  user         User     @relation(fields: [userId], references: [id])
-  userId       Int      @unique
-  accessToken  String
-  refreshToken String
-  createdAt    DateTime @db.Timestamptz()
-  expiresAt    DateTime @db.Timestamptz()
+  id            Int       @id @default(autoincrement())
+  user          User      @relation(fields: [userId], references: [id])
+  userId        Int       @unique
+  accessToken   String
+  refreshToken  String
+  createdAt     DateTime  @db.Timestamptz()
+  expiresAt     DateTime  @db.Timestamptz()
+  // When the plan list was last refreshed from YNAB; null means never
+  plansSyncedAt DateTime? @db.Timestamptz()
 }
 
-model Budget {
-  id               String                  @id
+model Plan {
+  id               String                @id
   serverKnowledge  Int?
   name             String
   isoCurrencyCode  String
-  createdAt        DateTime                @default(now())
-  updatedAt        DateTime                @updatedAt @db.Timestamptz()
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt @db.Timestamptz()
   accounts         Account[]
   categories       Category[]
-  userAssociations UserBudgetAssociation[]
+  userAssociations UserPlanAssociation[]
 }
 
-model UserBudgetAssociation {
-  userId   Int
-  user     User   @relation(fields: [userId], references: [id])
-  budgetId String
-  budget   Budget @relation(fields: [budgetId], references: [id])
+model UserPlanAssociation {
+  userId Int
+  user   User   @relation(fields: [userId], references: [id])
+  planId String
+  plan   Plan   @relation(fields: [planId], references: [id])
 
-  @@unique([userId, budgetId])
+  @@unique([userId, planId])
 }
 
 model Account {
   id                 String     @id
   sequence           BigInt     @default(autoincrement())
   name               String
-  balance            Int
+  // Milliunits; BigInt because Int overflows above ~2.1M currency units
+  balance            BigInt
   type               String
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt @db.Timestamptz()
-  budget             Budget     @relation(fields: [budgetId], references: [id])
-  budgetId           String
+  plan               Plan       @relation(fields: [planId], references: [id])
+  planId             String
   assignedCategories Category[]
 
-  @@index([budgetId, sequence])
+  @@index([planId, sequence])
 }
 
 model Category {
   id                  String   @id
   sequence            BigInt   @default(autoincrement())
   name                String
-  balance             Int
+  // Milliunits; BigInt because Int overflows above ~2.1M currency units
+  balance             BigInt
   hidden              Boolean
+  // YNAB-internal category (e.g. "Inflow: Ready to Assign" in the
+  // "Internal Master Category" group); never assigned or totaled
+  internal            Boolean  @default(false)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt @db.Timestamptz()
-  budgetId            String
-  budget              Budget   @relation(fields: [budgetId], references: [id])
+  planId              String
+  plan                Plan     @relation(fields: [planId], references: [id])
   assignedToAccountId String?
   assignedToAccount   Account? @relation(fields: [assignedToAccountId], references: [id])
   anyAccount          Boolean  @default(false)
 
-  @@index([budgetId, sequence])
+  @@index([planId, sequence])
 }

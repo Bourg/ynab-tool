@@ -1,48 +1,33 @@
 import { redirect } from '@tanstack/react-router';
 import { createMiddleware } from '@tanstack/react-start';
 
-import { prisma } from './server/db';
-import { getLoggedInUserId, useSession } from './server/session';
-import { refreshAccessToken } from './server/ynab/auth';
+import { getAuthenticatedUser } from './server/session';
+import { getUsableIntegration } from './server/ynab/integration';
 
-export const authMiddleware = createMiddleware().server(async ({ next }) => {
-  const session = await useSession();
-  const userId = getLoggedInUserId(session);
-  if (userId == null) {
-    throw redirect({ to: '/login' });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { ynabIntegration: true },
-  });
-  if (user == null) {
-    throw redirect({ to: '/login' });
-  }
-
-  return await next({ context: { user } });
-});
-
-export const ynabIntegrationMiddleware = createMiddleware()
-  .middleware([authMiddleware])
-  .server(async ({ next, context: { user } }) => {
-    let { ynabIntegration } = user;
-    if (ynabIntegration == null) {
-      throw redirect({ to: '/ynab/connect' });
+export const authMiddleware = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    // Also clears the cookie if the session is invalid or was revoked
+    const user = await getAuthenticatedUser();
+    if (user == null) {
+      throw redirect({ to: '/login' });
     }
 
-    // TODO this is kind of jank - make a better refresh detector
-    // TODO where should I even do this...?
-    if (ynabIntegration.expiresAt < new Date()) {
-      const refreshedToken = await refreshAccessToken(
-        ynabIntegration.refreshToken,
-      );
+    return await next({ context: { user } });
+  },
+);
 
-      ynabIntegration = await prisma.ynabIntegration.update({
-        where: { userId: user.id },
-        data: refreshedToken,
-      });
-      user.ynabIntegration = ynabIntegration;
+export const ynabIntegrationMiddleware = createMiddleware({ type: 'function' })
+  .middleware([authMiddleware])
+  .server(async ({ next, context: { user } }) => {
+    // Decrypted tokens, refreshed if about to expire; null if never connected
+    // or YNAB revoked access
+    const ynabIntegration = await getUsableIntegration(
+      user.id,
+      user.ynabIntegration,
+    );
+    if (ynabIntegration == null) {
+      // /ynab/connect is a server route, so load it as a full document
+      throw redirect({ to: '/ynab/connect', reloadDocument: true });
     }
 
     return await next({ context: { ynabIntegration } });

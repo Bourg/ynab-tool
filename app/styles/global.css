@@ -1,0 +1,193 @@
+/*
+ * Global styles: the font, tokens, a small reset and element defaults.
+ * Layout and component styles belong in each component's CSS Module, so
+ * keep this file to element selectors and the few shared utility classes.
+ */
+@import '@fontsource-variable/archivo/wdth.css';
+@import './tokens.css';
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--steel);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Text */
+h1,
+h2,
+h3 {
+  line-height: var(--leading-tight);
+  font-weight: var(--weight-bold);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-title);
+  font-stretch: var(--width-expanded);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-heading);
+}
+
+p {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Figures line up in columns everywhere */
+table,
+.figures {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Controls */
+button {
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--ink-hover);
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Secondary actions: outlined instead of filled */
+button.secondary {
+  background: transparent;
+  border-color: var(--edge);
+  color: var(--ink);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+
+input,
+select {
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+input[type='checkbox'] {
+  min-height: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--ink);
+}
+
+label {
+  font-weight: var(--weight-medium);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Tables: quiet rules, right-aligned figures via .figures cells */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  font-weight: var(--weight-medium);
+  color: var(--ink-muted);
+  text-align: left;
+  font-size: var(--text-small);
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+/* Errors */
+[role='alert'] {
+  color: var(--red-tape);
+  font-weight: var(--weight-medium);
+}
+
+/* Text that's only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

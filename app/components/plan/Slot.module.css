@@ -1,0 +1,22 @@
+/* A recessed pigeonhole with a label card on its lip. Composed by the desk's
+   slot buttons and the balance check's account results. */
+.slot {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-slot);
+  background: var(--slot);
+  box-shadow: var(--inset-slot);
+}
+
+.label {
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--edge);
+  border-radius: 1px;
+  background: var(--paper);
+  font-stretch: var(--width-condensed);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}

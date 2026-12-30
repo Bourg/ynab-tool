@@ -1,0 +1,149 @@
+/*
+ * The sorting desk: one manila envelope (the only raised, warm object in the
+ * app) and a row of recessed slots to file it into.
+ */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  grid-template-areas:
+    'status status'
+    'tray into';
+  align-items: start;
+  gap: var(--space-5) var(--space-6);
+}
+
+/* When everything is filed, the balance check takes the envelope's place */
+.desk:not(:has(.tray)) {
+  grid-template-areas:
+    'status status'
+    'into into';
+}
+
+.status {
+  grid-area: status;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.progress {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tray {
+  grid-area: tray;
+}
+
+.envelope {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: var(--space-1);
+  min-height: 12rem;
+  padding: var(--space-5);
+  border-radius: var(--radius-envelope);
+  background: var(--manila);
+  box-shadow: var(--raise-envelope);
+  overflow: hidden;
+}
+
+/* The flap: a shallow V across the top, a shade darker than the envelope */
+.envelope::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  background: var(--manila-flap);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.address {
+  position: relative;
+  font-size: var(--text-envelope);
+  font-stretch: var(--width-expanded);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  position: relative;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-medium);
+}
+
+.fileInto {
+  grid-area: into;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fileIntoTitle {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* Slot buttons: the shared pigeonhole look, reset from global button styles */
+.slot {
+  composes: slot from './Slot.module.css';
+  width: 100%;
+  min-height: 6.5rem;
+  border: 0;
+  color: var(--ink);
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+
+.slot:hover:not(:disabled) {
+  background: var(--slot-hover);
+}
+
+.label {
+  composes: label from './Slot.module.css';
+}
+
+.stats {
+  display: grid;
+  gap: 0;
+  font-size: var(--text-small);
+}
+
+@media (max-width: 40rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'status'
+      'tray'
+      'into';
+    gap: var(--space-4);
+  }
+
+  .desk:not(:has(.tray)) {
+    grid-template-areas:
+      'status'
+      'into';
+  }
+
+  .envelope {
+    min-height: 9rem;
+    padding: var(--space-4);
+  }
+
+  .slots {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+
+  .slot {
+    min-height: 6rem;
+  }
+}

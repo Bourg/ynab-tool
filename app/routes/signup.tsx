@@ -1,56 +1,43 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { z } from 'zod';
 
 import AuthForm from '~/components/AuthForm';
-import { hashPassword, newSalt } from '~/server/auth';
-import { prisma } from '~/server/db';
-import { setLoggedIn, useSession } from '~/server/session';
+import NarrowPage from '~/components/NarrowPage';
+import { credentialsValidator, signupSchema } from '~/credentials';
+import { checkSignupCode, createUser, withSafeErrors } from '~/server/auth';
+import { setLoggedIn } from '~/server/session';
 
 export const Route = createFileRoute('/signup')({
-  component: Login,
-});
-
-const signupValidator = z.object({
-  username: z.string(),
-  password: z.string(),
+  component: Signup,
 });
 
 const signup = createServerFn({ method: 'POST' })
-  .validator(signupValidator)
-  .handler(async ({ data: { username, password } }) => {
-    const salt = newSalt();
-    const [hashedPassword, session] = await Promise.all([
-      hashPassword({ password, salt }),
-      useSession(),
-    ]);
+  .validator(credentialsValidator(signupSchema))
+  .handler(({ data }) =>
+    withSafeErrors(async () => {
+      // First, so strangers can't probe which usernames are taken
+      checkSignupCode(data.signupCode);
+      const user = await createUser(data);
+      await setLoggedIn(user);
+    }),
+  );
 
-    const user = await prisma.user.create({
-      data: { username, hashedPassword, salt },
-    });
-
-    await setLoggedIn(session, user.id);
-  });
-
-function Login() {
+function Signup() {
   const router = useRouter();
 
   return (
-    <main>
+    <NarrowPage>
+      <h1>Create an account</h1>
       <AuthForm
         variant="signup"
-        onSubmit={(username, password) => {
-          signup({
-            data: {
-              username,
-              password,
-            },
-          }).then(() => {
-            router.navigate({ to: '/ynab/connect' });
-          });
+        onSubmit={async (username, password, signupCode) => {
+          await signup({ data: { username, password, signupCode } });
+          await router.navigate({ to: '/ynab/connect' });
         }}
       />
-      <Link to={'/login'}>Log In</Link>
-    </main>
+      <p>
+        Already have an account? <Link to="/login">Log in</Link>
+      </p>
+    </NarrowPage>
   );
 }

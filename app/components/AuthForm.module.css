@@ -1,0 +1,22 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field input {
+  width: 100%;
+}
+
+.submit {
+  width: 100%;
+  margin-block-start: var(--space-2);
+}

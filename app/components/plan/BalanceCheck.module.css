@@ -1,0 +1,60 @@
+.check {
+  grid-area: into;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* The same recessed slot as the desk, now showing its result */
+.account {
+  composes: slot from './Slot.module.css';
+}
+
+.label {
+  composes: label from './Slot.module.css';
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-3);
+  font-size: var(--text-small);
+}
+
+.figures dd {
+  margin: 0;
+  text-align: right;
+}
+
+.spare,
+.short {
+  font-size: var(--text-lead);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.spare {
+  color: var(--ledger-green);
+}
+
+.short {
+  color: var(--red-tape);
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}
+
+@media (max-width: 40rem) {
+  .accounts {
+    grid-template-columns: 1fr;
+  }
+}

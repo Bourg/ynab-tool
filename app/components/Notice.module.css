@@ -1,0 +1,14 @@
+/* A short statement of what happened and what to do next */
+.notice {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 34rem;
+  padding-block: var(--space-6);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}

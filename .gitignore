@@ -22,7 +22,20 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.vinxi
+.tanstack
+.nitro
+vite.config.*.timestamp*
 .output
+.vercel
 .env
 .env.*
+
+# Generated Prisma client
+app/generated
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/e2e-server.log

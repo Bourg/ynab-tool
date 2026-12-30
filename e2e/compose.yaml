@@ -1,0 +1,19 @@
+# Throwaway Postgres for the Playwright suite. global-setup.ts starts it;
+# `npm run test:db:down` stops it. Data lives in memory only.
+name: ynab-tool-e2e
+
+services:
+  database:
+    image: postgres:19
+    shm_size: 128mb
+    ports:
+      - '5433:5432'
+    environment:
+      POSTGRES_PASSWORD: e2e-only-postgres-password
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    tmpfs:
+      - /var/lib/postgresql

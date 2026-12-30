@@ -1,24 +1,26 @@
 {
   "include": [
-    "app.config.ts",
+    "vite.config.ts",
+    "prisma.config.ts",
+    "playwright.config.ts",
+    "e2e/**/*",
     "app/**/*",
-    "generated/**/*"
+    "scripts/**/*",
+    ".claude/hooks/**/*"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "module": "ESNext",
     "target": "ES2022",
+    "types": ["node", "vite/client"],
     "skipLibCheck": true,
-    "strictNullChecks": true,
-    "allowJs": false,
     "strict": true,
+    "allowJs": false,
     "verbatimModuleSyntax": false,
     "noEmit": true,
     "paths": {
-      "~/*": [
-        "./app/*"
-      ]
+      "~/*": ["./app/*"]
     }
   }
 }

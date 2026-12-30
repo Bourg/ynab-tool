@@ -1,0 +1,11 @@
+.git
+.claude
+.idea
+node_modules
+.output
+.vercel
+.tanstack
+.nitro
+app/generated
+.env
+.env.*

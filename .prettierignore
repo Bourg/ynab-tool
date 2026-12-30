@@ -1,0 +1,12 @@
+# Generated files (Prettier also skips everything in .gitignore)
+package-lock.json
+app/routeTree.gen.ts
+prisma/migrations
+app/generated
+.claude/worktrees
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
