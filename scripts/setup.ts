@@ -366,8 +366,8 @@ async function main() {
 
   const signupCode =
     flags['signup-code'] ?? randomBytes(18).toString('base64url');
-  if (signupCode.length < 16) {
-    throw new Error('--signup-code must be at least 16 characters.');
+  if (signupCode.length < 6) {
+    throw new Error('--signup-code must be at least 6 characters.');
   }
   ok(`Signup code: ${bold(signupCode)}`);
 

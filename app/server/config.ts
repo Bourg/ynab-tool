@@ -33,9 +33,8 @@ const configSchema = z.object({
   }),
   signup: z.object({
     // What people must enter to create an account. Unset means nobody can sign
-    // up, so forgetting it never leaves a public deployment open. Long because
-    // nothing limits how often someone can guess.
-    code: z.string().min(16, 'must be at least 16 characters').optional(),
+    // up, so forgetting it never leaves a public deployment open.
+    code: z.string().min(6, 'must be at least 6 characters').optional(),
   }),
 });
 

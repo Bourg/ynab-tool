@@ -19,7 +19,7 @@ export const TEST_DATABASE_URL = `postgresql://postgres:${DB_PASSWORD}@localhost
 export const FAKE_CLIENT_ID = 'e2e-client-id';
 export const FAKE_CLIENT_SECRET = 'e2e-client-secret';
 
-export const SIGNUP_CODE = 'e2e-only-signup-code';
+export const SIGNUP_CODE = 'e2e-06';
 
 /** Cookie (on localhost, so the fake sees it) naming the fake YNAB user. */
 export const FAKE_USER_COOKIE = 'fake-ynab-user';

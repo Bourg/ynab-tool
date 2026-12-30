@@ -6,7 +6,7 @@ Built with TanStack Start (React 19, Vite), Prisma and PostgreSQL. YNAB now call
 
 ## Prerequisites
 
-- Node.js 26 (the version is pinned in `.nvmrc`; with nvm, run `nvm use`). `npm install` refuses older versions.
+- Node.js 26 (the version is pinned in `.nvmrc`; with nvm, run `nvm use`). `npm install` refuses other major versions.
 - Docker and Docker Compose, for the local PostgreSQL database (or any PostgreSQL server you can reach)
 - A YNAB account
 
@@ -81,7 +81,7 @@ SESSION_SECRET="<random string>"
 # Encrypts YNAB tokens stored in the database. Must be at least 32 characters.
 TOKEN_ENCRYPTION_KEY="<another random string>"
 
-# People must enter this to create an account. Must be at least 16 characters.
+# People must enter this to create an account. Must be at least 6 characters.
 SIGNUP_CODE="<random string to share with people you invite>"
 
 # YNAB OAuth endpoints
