@@ -62,6 +62,36 @@ test.describe('signup', () => {
     await other.close();
   });
 
+  test('rejects a wrong signup code, even for a username that is taken', async ({
+    browser,
+    db,
+    user,
+  }) => {
+    const other = await browser.newContext();
+    const page = await other.newPage();
+    const newcomer = newCredentials();
+
+    for (const credentials of [newcomer, user]) {
+      await page.goto('/signup');
+      await fillAuthForm(page, credentials, 'Sign up', 'wrong-signup-code');
+      await expect(page.getByRole('alert')).toHaveText('Incorrect signup code');
+    }
+
+    const { rowCount } = await db.query(
+      'SELECT 1 FROM "User" WHERE username = $1',
+      [newcomer.username],
+    );
+    expect(rowCount).toBe(0);
+    await other.close();
+  });
+
+  test('requires a signup code', async ({ page }) => {
+    await page.goto('/signup');
+    await skipBrowserValidation(page);
+    await fillAuthForm(page, newCredentials(), 'Sign up', '');
+    await expect(page.getByRole('alert')).toHaveText('Enter your signup code');
+  });
+
   test('stores the password as an Argon2id hash', async ({ db, user }) => {
     const { rows } = await db.query<{ passwordHash: string }>(
       'SELECT "passwordHash" FROM "User" WHERE username = $1',

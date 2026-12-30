@@ -31,6 +31,12 @@ const configSchema = z.object({
   session: z.object({
     secret,
   }),
+  signup: z.object({
+    // What people must enter to create an account. Unset means nobody can sign
+    // up, so forgetting it never leaves a public deployment open. Long because
+    // nothing limits how often someone can guess.
+    code: z.string().min(16, 'must be at least 16 characters').optional(),
+  }),
 });
 
 const parsed = configSchema.safeParse({
@@ -47,6 +53,7 @@ const parsed = configSchema.safeParse({
     tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY,
   },
   session: { secret: process.env.SESSION_SECRET },
+  signup: { code: process.env.SIGNUP_CODE || undefined },
 });
 
 if (!parsed.success) {

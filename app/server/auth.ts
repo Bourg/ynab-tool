@@ -1,5 +1,7 @@
 import '@tanstack/react-start/server-only';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
+import config from './config';
 import { prisma } from './db';
 import { hashPassword, verifyDummyPassword, verifyPassword } from './password';
 
@@ -43,6 +45,22 @@ export async function authenticate({
   }
 
   return user;
+}
+
+/** Throws unless `code` is the configured SIGNUP_CODE. */
+export function checkSignupCode(code: string): void {
+  const expected = config.signup.code;
+  if (expected == null) {
+    throw new PublicError('Signups are closed');
+  }
+  // Hashed because timingSafeEqual needs inputs of equal length
+  if (!timingSafeEqual(sha256(code), sha256(expected))) {
+    throw new PublicError('Incorrect signup code');
+  }
+}
+
+function sha256(value: string): Buffer {
+  return createHash('sha256').update(value).digest();
 }
 
 export async function createUser({

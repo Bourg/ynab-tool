@@ -42,6 +42,7 @@ export const signupSchema = z.object({
       PASSWORD_MAX_LENGTH,
       `Password must be at most ${PASSWORD_MAX_LENGTH} characters`,
     ),
+  signupCode: z.string().trim().min(1, 'Enter your signup code').max(256),
 });
 
 /**
@@ -56,16 +57,16 @@ export const loginSchema = z.object({
     .max(PASSWORD_MAX_LENGTH, 'Incorrect username or password'),
 });
 
-export type Credentials = z.infer<typeof signupSchema>;
+export type Credentials = z.infer<typeof loginSchema>;
 
 /**
  * Server function validator that reports the first problem as a
  * user-facing PublicError instead of a ZodError (which production masks).
  */
-export function credentialsValidator(
-  schema: typeof signupSchema | typeof loginSchema,
+export function credentialsValidator<T extends Credentials>(
+  schema: z.ZodType<T>,
 ) {
-  return (input: unknown): Credentials => {
+  return (input: unknown): T => {
     const result = schema.safeParse(input);
     if (!result.success) {
       throw new PublicError(result.error.issues[0]?.message ?? 'Invalid input');

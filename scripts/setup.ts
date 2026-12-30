@@ -189,6 +189,7 @@ interface EnvConfig {
   databaseUrl: string;
   sessionSecret: string;
   tokenEncryptionKey: string;
+  signupCode: string;
   authorizeUri: string;
   tokenUri: string;
   clientId: string;
@@ -225,6 +226,9 @@ SESSION_SECRET=${quote(c.sessionSecret)}
 
 # Encrypts YNAB tokens in the database (changing it disconnects YNAB)
 TOKEN_ENCRYPTION_KEY=${quote(c.tokenEncryptionKey)}
+
+# People must enter this to create an account (unset: nobody can sign up)
+SIGNUP_CODE=${quote(c.signupCode)}
 
 # YNAB OAuth endpoints
 YNAB_AUTHORIZE_URI=${quote(c.authorizeUri)}
@@ -266,6 +270,7 @@ Options:
   --session-secret <str>   Session secret (default: randomly generated)
   --token-encryption-key <str>
                            YNAB token encryption key (default: randomly generated)
+  --signup-code <str>      Code required to sign up (default: randomly generated)
   --authorize-uri <url>    YNAB authorize URI (default: ${DEFAULTS.authorizeUri})
   --token-uri <url>        YNAB token URI (default: ${DEFAULTS.tokenUri})
   --client-id <id>         YNAB OAuth client ID
@@ -282,6 +287,7 @@ async function main() {
       'database-url': { type: 'string' },
       'session-secret': { type: 'string' },
       'token-encryption-key': { type: 'string' },
+      'signup-code': { type: 'string' },
       'authorize-uri': { type: 'string' },
       'token-uri': { type: 'string' },
       'client-id': { type: 'string' },
@@ -358,6 +364,13 @@ async function main() {
     'token encryption key',
   );
 
+  const signupCode =
+    flags['signup-code'] ?? randomBytes(18).toString('base64url');
+  if (signupCode.length < 16) {
+    throw new Error('--signup-code must be at least 16 characters.');
+  }
+  ok(`Signup code: ${bold(signupCode)}`);
+
   // 3. YNAB endpoints
   section(3, totalSteps, 'YNAB OAuth endpoints');
   console.log(dim('  These rarely need changing.'));
@@ -397,6 +410,7 @@ async function main() {
     databaseUrl,
     sessionSecret,
     tokenEncryptionKey,
+    signupCode,
     authorizeUri,
     tokenUri,
     clientId,
@@ -421,6 +435,7 @@ async function main() {
     ['DATABASE_URL', databaseUrl.replace(/:[^:@/]+@/, ':••••@')],
     ['SESSION_SECRET', mask(sessionSecret)],
     ['TOKEN_ENCRYPTION_KEY', mask(tokenEncryptionKey)],
+    ['SIGNUP_CODE', signupCode],
     ['YNAB_AUTHORIZE_URI', authorizeUri],
     ['YNAB_TOKEN_URI', tokenUri],
     ['YNAB_CLIENT_ID', clientId],

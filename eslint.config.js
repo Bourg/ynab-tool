@@ -11,6 +11,7 @@ import { configs as tseslintConfigs } from 'typescript-eslint';
 export default defineConfig(
   globalIgnores([
     '.output',
+    '.vercel',
     '.nitro',
     // Git worktrees used for parallel work have their own checks
     '.claude/worktrees',

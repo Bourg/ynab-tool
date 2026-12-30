@@ -23,7 +23,12 @@ import pg from 'pg';
 
 import { FakeYnabUser } from './fake-ynab/client';
 import type { FakePlan } from './fake-ynab/types';
-import { APP_URL, FAKE_USER_COOKIE, TEST_DATABASE_URL } from './support/env';
+import {
+  APP_URL,
+  FAKE_USER_COOKIE,
+  SIGNUP_CODE,
+  TEST_DATABASE_URL,
+} from './support/env';
 import { markPlanListStale, openPlanFromList } from './support/plans';
 
 export interface Credentials {
@@ -42,9 +47,13 @@ export async function fillAuthForm(
   page: Page,
   credentials: Credentials,
   button: 'Sign up' | 'Log in',
+  signupCode: string = SIGNUP_CODE,
 ) {
   await page.getByLabel('Username').fill(credentials.username);
   await page.getByLabel('Password').fill(credentials.password);
+  if (button === 'Sign up') {
+    await page.getByLabel('Signup code').fill(signupCode);
+  }
   await page.getByRole('button', { name: button }).click();
 }
 

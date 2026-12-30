@@ -60,7 +60,7 @@ The quickest way is the setup script:
 npm run setup
 ```
 
-It generates a random `SESSION_SECRET` and `TOKEN_ENCRYPTION_KEY`, and fills in the defaults for `APP_ORIGIN`, `DATABASE_URL` and the YNAB URIs (press Enter to keep each one). It then asks for your YNAB client ID and secret; the secret isn't shown as you type. If a `.env` already exists, it asks before overwriting and keeps a backup. Any value can be passed as a flag instead, for example in CI (`npm run setup -- --help` lists them):
+It generates a random `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY` and `SIGNUP_CODE`, and fills in the defaults for `APP_ORIGIN`, `DATABASE_URL` and the YNAB URIs (press Enter to keep each one). It then asks for your YNAB client ID and secret; the secret isn't shown as you type. If a `.env` already exists, it asks before overwriting and keeps a backup. Any value can be passed as a flag instead, for example in CI (`npm run setup -- --help` lists them):
 
 ```bash
 npm run setup -- --client-id <id> --client-secret <secret> --force
@@ -81,6 +81,9 @@ SESSION_SECRET="<random string>"
 # Encrypts YNAB tokens stored in the database. Must be at least 32 characters.
 TOKEN_ENCRYPTION_KEY="<another random string>"
 
+# People must enter this to create an account. Must be at least 16 characters.
+SIGNUP_CODE="<random string to share with people you invite>"
+
 # YNAB OAuth endpoints
 YNAB_AUTHORIZE_URI="https://app.ynab.com/oauth/authorize"
 YNAB_TOKEN_URI="https://app.ynab.com/oauth/token"
@@ -90,17 +93,19 @@ YNAB_CLIENT_ID="<client id>"
 YNAB_CLIENT_SECRET="<client secret>"
 ```
 
-| Variable               | Purpose                                                                       | Where to get it                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `APP_ORIGIN`           | Public origin of the app; the server builds the YNAB redirect URI from it     | `http://localhost:3000` locally, otherwise your deployed `https://` origin. Must match YNAB's redirect URI. |
-| `DATABASE_URL`         | Prisma's PostgreSQL connection string                                         | Use the value above with the Compose database, or your own server's connection string                       |
-| `SESSION_SECRET`       | Encrypts and signs the login session cookie                                   | Generate one, for example `openssl rand -base64 48`. Changing it signs everyone out.                        |
-| `TOKEN_ENCRYPTION_KEY` | Encrypts YNAB access and refresh tokens at rest                               | Generate one the same way, separate from `SESSION_SECRET`. Changing it disconnects everyone from YNAB.      |
-| `YNAB_AUTHORIZE_URI`   | YNAB page the browser is sent to so the user can approve access               | Fixed: `https://app.ynab.com/oauth/authorize` ([YNAB API docs](https://api.ynab.com/#oauth-applications))   |
-| `YNAB_TOKEN_URI`       | YNAB endpoint used to swap the authorization code for tokens and refresh them | Fixed: `https://app.ynab.com/oauth/token`                                                                   |
-| `YNAB_CLIENT_ID`       | Identifies your OAuth application                                             | YNAB Developer Settings (step 3)                                                                            |
-| `YNAB_CLIENT_SECRET`   | Secret for your OAuth application. Used only on the server.                   | YNAB Developer Settings (step 3)                                                                            |
-| `YNAB_API_URL`         | Optional. Base URL of YNAB's API; defaults to `https://api.ynab.com/v1`       | Leave it unset. The test suite points it at a fake YNAB.                                                    |
+| Variable                | Purpose                                                                              | Where to get it                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `APP_ORIGIN`            | Public origin of the app; the server builds the YNAB redirect URI from it            | `http://localhost:3000` locally, otherwise your deployed `https://` origin. Must match YNAB's redirect URI. |
+| `DATABASE_URL`          | Prisma's PostgreSQL connection string                                                | Use the value above with the Compose database, or your own server's connection string                       |
+| `SESSION_SECRET`        | Encrypts and signs the login session cookie                                          | Generate one, for example `openssl rand -base64 48`. Changing it signs everyone out.                        |
+| `TOKEN_ENCRYPTION_KEY`  | Encrypts YNAB access and refresh tokens at rest                                      | Generate one the same way, separate from `SESSION_SECRET`. Changing it disconnects everyone from YNAB.      |
+| `SIGNUP_CODE`           | Code people must enter to create an account. If unset, nobody can sign up.           | Generate one, for example `openssl rand -base64 18`. Give it to people you invite; change it any time.      |
+| `YNAB_AUTHORIZE_URI`    | YNAB page the browser is sent to so the user can approve access                      | Fixed: `https://app.ynab.com/oauth/authorize` ([YNAB API docs](https://api.ynab.com/#oauth-applications))   |
+| `YNAB_TOKEN_URI`        | YNAB endpoint used to swap the authorization code for tokens and refresh them        | Fixed: `https://app.ynab.com/oauth/token`                                                                   |
+| `YNAB_CLIENT_ID`        | Identifies your OAuth application                                                    | YNAB Developer Settings (step 3)                                                                            |
+| `YNAB_CLIENT_SECRET`    | Secret for your OAuth application. Used only on the server.                          | YNAB Developer Settings (step 3)                                                                            |
+| `DATABASE_URL_UNPOOLED` | Optional. Direct connection for migrations when `DATABASE_URL` goes through a pooler | Neon's connection string without `-pooler`. Leave it unset locally.                                         |
+| `YNAB_API_URL`          | Optional. Base URL of YNAB's API; defaults to `https://api.ynab.com/v1`              | Leave it unset. The test suite points it at a fake YNAB.                                                    |
 
 ## 5. Apply database migrations
 
@@ -118,7 +123,7 @@ npm run dev
 
 Open http://localhost:3000, then:
 
-1. Go to `/signup` and create an account. This is the app's own username and password, separate from YNAB.
+1. Go to `/signup` and create an account, using the `SIGNUP_CODE` from your `.env`. This is the app's own username and password, separate from YNAB.
 2. The app sends you to `/ynab/connect`, which forwards you to YNAB to approve access.
 3. YNAB sends you back to `/ynab/redirect`. The app saves your tokens and refreshes them automatically when they expire.
 4. The home page lists your YNAB plans. Open one to assign each category to an account.
@@ -140,6 +145,27 @@ docker compose up --build
 ```
 
 Compose starts Postgres, waits for it to be healthy, runs `prisma migrate deploy` in the one-off `migrate` service, and only then starts the app on port 3000. The app image contains only the bundled server in `.output/`.
+
+## Deploying to Vercel with Neon
+
+`vercel.json` holds the build settings: Vercel builds the app (Nitro detects Vercel by itself), then applies pending migrations, then switches traffic to the new version. Only `main` deploys. Previews of other branches are off because YNAB only redirects to registered addresses.
+
+1. **Neon:** create a project with Postgres 19, in a region near your Vercel functions (`aws-us-east-1` for Vercel's default, `iad1`). Copy two connection strings: the pooled one (host contains `-pooler`) and the direct one.
+2. **Vercel:** import the GitHub repository and set the variables below for the **Production** environment only. Without them any other build fails instead of touching the production database.
+3. **YNAB:** add `https://<your-host>/ynab/redirect` to the OAuth application's redirect URIs.
+4. Deploy, then sign up at `/signup` with your `SIGNUP_CODE`.
+
+| Variable                                 | Value                                                    |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `APP_ORIGIN`                             | `https://<your-host>`, the address people actually use   |
+| `DATABASE_URL`                           | Neon's **pooled** connection string                      |
+| `DATABASE_URL_UNPOOLED`                  | Neon's **direct** connection string, used for migrations |
+| `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY` | New random values, not the ones from your local `.env`   |
+| `SIGNUP_CODE`                            | A new random value to share with people you invite       |
+| `YNAB_AUTHORIZE_URI`, `YNAB_TOKEN_URI`   | Same as in `.env`                                        |
+| `YNAB_CLIENT_ID`, `YNAB_CLIENT_SECRET`   | From your YNAB OAuth application                         |
+
+Migrations run while the old version is still serving, so they must work with the code already deployed. To rename or drop something, first deploy code that no longer uses it.
 
 ## Moving data from Postgres 17
 

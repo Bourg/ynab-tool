@@ -1,12 +1,18 @@
 import '@tanstack/react-start/server-only';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { attachDatabasePool } from '@vercel/functions';
+import { Pool } from 'pg';
 
 import config from './config';
 
 import { PrismaClient } from '~/generated/prisma/client';
 
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: config.database.url });
+  const pool = new Pool({ connectionString: config.database.url });
+  // On Vercel, keeps the function awake just long enough to close idle
+  // connections before it is suspended. Does nothing elsewhere.
+  attachDatabasePool(pool);
+  const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
 }
 

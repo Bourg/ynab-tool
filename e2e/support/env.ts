@@ -19,6 +19,8 @@ export const TEST_DATABASE_URL = `postgresql://postgres:${DB_PASSWORD}@localhost
 export const FAKE_CLIENT_ID = 'e2e-client-id';
 export const FAKE_CLIENT_SECRET = 'e2e-client-secret';
 
+export const SIGNUP_CODE = 'e2e-only-signup-code';
+
 /** Cookie (on localhost, so the fake sees it) naming the fake YNAB user. */
 export const FAKE_USER_COOKIE = 'fake-ynab-user';
 
@@ -33,6 +35,7 @@ export const APP_ENV: Record<string, string> = {
   DATABASE_URL: TEST_DATABASE_URL,
   SESSION_SECRET: 'e2e-only-session-secret-0123456789abcdef',
   TOKEN_ENCRYPTION_KEY: 'e2e-only-token-encryption-key-0123456789',
+  SIGNUP_CODE,
   YNAB_AUTHORIZE_URI: `${FAKE_YNAB_URL}/oauth/authorize`,
   YNAB_TOKEN_URI: `${FAKE_YNAB_URL}/oauth/token`,
   YNAB_API_URL: `${FAKE_YNAB_URL}/v1`,

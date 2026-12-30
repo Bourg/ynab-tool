@@ -61,6 +61,8 @@ export default async function globalSetup() {
   // Also checks every migration applies cleanly from an empty database
   run(path.join('node_modules', '.bin', 'prisma'), ['migrate', 'deploy'], {
     DATABASE_URL: TEST_DATABASE_URL,
+    // Takes priority in prisma.config.ts, so a developer's .env must not set it
+    DATABASE_URL_UNPOOLED: TEST_DATABASE_URL,
   });
 
   const fakeYnab = await startFakeYnab(FAKE_YNAB_PORT);

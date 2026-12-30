@@ -3,6 +3,7 @@
 .idea
 node_modules
 .output
+.vercel
 .tanstack
 .nitro
 app/generated

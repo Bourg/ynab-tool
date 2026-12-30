@@ -12,13 +12,19 @@ import {
 
 export interface AuthFormProps {
   /** Rejects with an Error whose message is shown in the form */
-  onSubmit: (username: string, password: string) => Promise<void>;
+  onSubmit: (
+    username: string,
+    password: string,
+    /** Empty for the login variant */
+    signupCode: string,
+  ) => Promise<void>;
   variant: 'login' | 'signup';
 }
 
 export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
   const usernameId = useId();
   const passwordId = useId();
+  const signupCodeId = useId();
   const errorId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +40,12 @@ export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
         const formData = new FormData(e.currentTarget);
         const username = formData.get('username') as string;
         const password = formData.get('password') as string;
+        const signupCode = (formData.get('signupCode') ?? '') as string;
 
         setPending(true);
         setError(null);
         try {
-          await onSubmit(username, password);
+          await onSubmit(username, password, signupCode);
         } catch (err) {
           setError(
             err instanceof Error && err.message
@@ -83,6 +90,21 @@ export default function AuthForm({ onSubmit, variant }: AuthFormProps) {
           maxLength={PASSWORD_MAX_LENGTH}
         />
       </div>
+
+      {isSignup && (
+        <div className={styles.field}>
+          <label htmlFor={signupCodeId}>Signup code</label>
+          <input
+            id={signupCodeId}
+            name="signupCode"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+          />
+        </div>
+      )}
 
       {error && (
         <p id={errorId} role="alert">
